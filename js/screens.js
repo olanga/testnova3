@@ -2,7 +2,7 @@
 import {
     collections, currentCollectionId, setCurrentCollectionId, getCollection, collectionDrills,
     getCollectionSettings, saveCollectionSettings, setLevel, setMode, createCollection,
-    renameCollection, deleteCollection
+    renameCollection, deleteCollection, reorderCollections
 } from './state.js';
 import { MAX_COLLECTIONS } from './constants.js';
 import { renderDrillButtons, updateDrillButtonStates } from './ui.js';
@@ -47,10 +47,42 @@ export function renderHome() {
         count.title = n === 1 ? '1 drill' : `${n} drills`;
         row.appendChild(count);
 
-        const chev = document.createElement('span');
-        chev.className = 'collection-chevron';
-        chev.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
-        row.appendChild(chev);
+        // Drag handle (same behaviour as for drills): only the handle starts a drag
+        const grip = document.createElement('div');
+        grip.className = 'drill-grab-handle collection-grip';
+        grip.innerHTML = '≡';
+        grip.title = 'Drag to reorder';
+        row.draggable = false;
+        const enableDrag = () => { row.draggable = true; };
+        const disableDrag = () => { row.draggable = false; };
+        grip.addEventListener('mousedown', enableDrag);
+        grip.addEventListener('touchstart', enableDrag, { passive: true });
+        grip.addEventListener('mouseup', disableDrag);
+        grip.addEventListener('mouseleave', disableDrag);
+        grip.addEventListener('touchend', disableDrag);
+        grip.onclick = (e) => e.stopPropagation();
+
+        row.addEventListener('dragstart', (e) => {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', col.id);
+            row.classList.add('dragging');
+        });
+        row.addEventListener('dragend', () => {
+            row.classList.remove('dragging');
+            row.draggable = false;
+            reorderCollections([...list.querySelectorAll('.collection-row')].map(r => r.dataset.id));
+        });
+        row.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            const dragging = list.querySelector('.dragging');
+            if (dragging && dragging !== row) {
+                const box = row.getBoundingClientRect();
+                if (e.clientY - box.top - box.height / 2 < 0) list.insertBefore(dragging, row);
+                else list.insertBefore(dragging, row.nextSibling);
+            }
+        });
+        row.dataset.id = col.id;
+        row.appendChild(grip);
 
         list.appendChild(row);
     });

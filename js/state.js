@@ -157,6 +157,16 @@ export function validateCollectionName(name, exceptId = null) {
     return null;
 }
 
+// New order of the collections (list of ids, e.g. after dragging a row on the home screen)
+export function reorderCollections(ids) {
+    if (ids.length !== collections.length) return false;
+    const byId = new Map(collections.map(c => [c.id, c]));
+    if (!ids.every(id => byId.has(id))) return false;
+    collections.splice(0, collections.length, ...ids.map(id => byId.get(id)));
+    saveCollections();
+    return true;
+}
+
 // Own collections only (Nova collections and Imported drills keep their names)
 export function renameCollection(id, name) {
     const col = getCollection(id);
