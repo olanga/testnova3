@@ -604,6 +604,11 @@ let lastSharedName = '';
 // Step 1: explain what happens and ask before uploading anything
 window.handleShareDrill = () => {
     if (!editingDrillKey || !tempDrillData) return;
+    // Empty drills are useless to others (13% of all uploads so far were empty)
+    if (!tempDrillData.some(step => step.some(ball => ball[6] !== 0))) {
+        showToast("Add at least one active ball before sharing");
+        return;
+    }
     const nameEl = document.getElementById('editor-drill-name');
     document.getElementById('share-confirm-name').textContent = nameEl ? nameEl.textContent : 'Shared Drill';
     const hostEl = document.getElementById('share-server-host');

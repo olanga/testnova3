@@ -4,7 +4,7 @@
 //
 // Release routine: bump APP_VERSION (use the same number as the footer in index.html)
 // and add any NEW files to APP_SHELL. Editing existing files needs nothing else.
-const APP_VERSION = '3.0.0-a3';
+const APP_VERSION = '3.0.0-a4';
 const CACHE_NAME = 'nova-app-' + APP_VERSION;
 
 const APP_SHELL = [
@@ -17,6 +17,8 @@ const APP_SHELL = [
     './js/constants.js',
     './js/migration.js',
     './js/screens.js',
+    './js/csv.js',
+    './js/validate.js',
     './js/ui.js',
     './js/editor.js',
     './js/runner.js',

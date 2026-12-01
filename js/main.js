@@ -3,8 +3,6 @@ import {
     setLevel, 
     setMode, 
     resetStats, 
-    importCustomDrills, 
-    exportCustomDrills, 
     saveAsDefault, 
     resetToDefault, 
     factoryReset,
@@ -52,6 +50,8 @@ import {
 } from './runner.js';
 
 import { downloadDrill } from './cloud.js';
+import { importCollectionsCsv, exportCollectionsCsv } from './csv.js';
+import { sanitizeSteps, cleanName } from './validate.js';
 
 // --- Initialization ---
 
@@ -162,14 +162,14 @@ window.resetStats = resetStats;
 window.saveAsDefault = saveAsDefault;
 window.resetToDefault = resetToDefault;
 window.factoryReset = factoryReset;
-window.exportCustomDrills = exportCustomDrills;
+window.exportCustomDrills = exportCollectionsCsv;
 
 window.handleCSVUpload = (event) => {
     const file = event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(e) { 
-        const success = importCustomDrills(e.target.result);
+        const success = importCollectionsCsv(e.target.result);
         if(success) {
             renderAll();
             toggleMenu(); 
@@ -249,7 +249,14 @@ window.performDownload = async () => {
             return;
         }
 
-        let name = data.name;
+        // Shared data can be incomplete or come from older app versions: check and repair it
+        const steps = sanitizeSteps(data.params);
+        if (!steps) {
+            showToast("This shared drill is empty or invalid");
+            return;
+        }
+
+        let name = cleanName(data.name, 40) || 'Shared drill';
         // Check for duplicates in the specific target category
         const existingNames = userCustomDrills[IMPORT_TARGET].map(d => d.name);
         if (existingNames.includes(name)) {
@@ -261,8 +268,8 @@ window.performDownload = async () => {
         // Save Data
         userCustomDrills[IMPORT_TARGET].push({ name: name, key: newKey });
         
-        const newDrillObj = { 1: [], 2: [], 3: [], random: data.random };
-        newDrillObj[1] = data.params; 
+        const newDrillObj = { 1: [], 2: [], 3: [], random: !!data.random };
+        newDrillObj[1] = steps; 
         currentDrills[newKey] = newDrillObj;
 
         saveCollections();
