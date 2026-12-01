@@ -1206,3 +1206,17 @@ input[type="number"]:disabled { opacity: 0.5; cursor: not-allowed; color: var(--
     opacity: 0.75;
 }
 .swipe-del.swipe-armed::after { opacity: 1; }
+
+/* v3: no accidental text selection / copy popups on phones.
+   Text stays selectable only where it is useful: input fields, the share code and the debug log. */
+body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+input, textarea, [contenteditable="true"], .share-code, .log-box {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+}
