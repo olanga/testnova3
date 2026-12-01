@@ -23,12 +23,16 @@ export function showToast(text) {
         if (toastTimer) clearTimeout(toastTimer);
         
         t.textContent = text;
+        // Long messages (e.g. the CSV import result) get a bigger box and stay longer; tap to close
+        const long = text.length > 45;
+        t.classList.toggle('long', long);
         t.classList.add('show');
-        
+        t.onclick = () => { t.classList.remove('show'); if (toastTimer) clearTimeout(toastTimer); toastTimer = null; };
+
         toastTimer = setTimeout(() => {
             t.classList.remove('show');
             toastTimer = null;
-        }, 2500);
+        }, long ? Math.min(12000, 4000 + text.length * 60) : 2500);
     }
 }
 

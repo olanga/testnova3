@@ -139,7 +139,7 @@ export function importCollectionsCsv(csvText) {
             if (r.noCollection) why.push(`${r.noCollection} no room for new collection`);
             if (r.unknownNova) why.push(`${r.unknownNova} unknown Nova drill`);
             if (r.bad) why.push(`${r.bad} invalid`);
-            msg += `. Skipped ${skipped}: ${why.join(', ')}`;
+            msg += `\nSkipped ${skipped}: ${why.join(', ')}`;
         }
         showToast(msg);
         closeMenu();
