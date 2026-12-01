@@ -14,6 +14,8 @@
 
 <div class="container">
     
+    <div id="screen-home">
+
     <header>
         <h1>Nova Drill Control</h1>
         <div class="menu-btn" onclick="toggleMenu()">
@@ -57,83 +59,70 @@
     <input type="file" id="csv-input" accept=".csv" style="display:none" onchange="handleCSVUpload(event)">
 
     <div class="settings-card">
-        <button id="btn-connect" class="btn-connect">Connect to Nova S Pro</button>
-
-        <div class="control-group" id="grp-difficulty">
-            <div style="text-align:center; font-size:0.65rem; color:var(--text-light); margin-bottom:5px; font-weight:700;">DIFFICULTY LEVEL</div>
-            <div class="level-select">
-                <div class="lvl-dot active" onclick="setLevel(1, this)">1</div>
-                <div class="lvl-dot" onclick="setLevel(2, this)">2</div>
-                <div class="lvl-dot" onclick="setLevel(3, this)">3</div>
-            </div>
-        </div>
-
-        <div class="control-pill" style="margin-bottom: 10px; box-shadow:none; background:transparent; padding:0;">
-            <div class="mode-switch">
-                <div class="mode-option active" onclick="setMode('reps', this)">Reps</div>
-                <div class="mode-option" onclick="setMode('time', this)">Time</div>
-            </div>
-        </div>
-
-        <div class="controls-row">
-            <div class="control-pill" id="ui-reps">
-                <label>Count</label>
-                <input type="number" id="input-reps" value="10">
-            </div>
-            <div class="control-pill hidden" id="ui-time">
-                <label>Time (s)</label>
-                <input type="number" id="input-time" value="60" step="10">
-            </div>
-                <div class="control-pill">
-                    <label>Pause (s)</label> <input type="number" id="input-pause" value="0.0" step="0.1">
-                </div>
-        </div>
+        <button id="btn-connect" class="btn-connect" style="margin-bottom:0;">Connect to Nova S Pro</button>
     </div>
 
-    <div class="section-label">Drill Selection</div>
-    
-    <div class="tabs-container">
-        <div class="tab-btn active" onclick="switchTab('basic', this)">
-            <div class="icon-grid"><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div></div> Basic
-        </div>
-        <div class="tab-btn" onclick="switchTab('combined', this)">
-            <div class="icon-grid"><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div></div> Combined
-        </div>
-        <div class="tab-btn" onclick="switchTab('complex', this)">
-            <div class="icon-grid"><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div></div> Complex
-        </div>
-        
-        <div class="tab-btn" 
-             onclick="switchTab('custom-a', this)"
-             ondrop="window.handleTabDrop(event, 'custom-a')" 
-             ondragover="window.allowTabDrop(event)">
-            <div class="icon-grid"><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div></div> Custom A
-        </div>
-        <div class="tab-btn" 
-             onclick="switchTab('custom-b', this)"
-             ondrop="window.handleTabDrop(event, 'custom-b')" 
-             ondragover="window.allowTabDrop(event)">
-            <div class="icon-grid"><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div></div> Custom B
-        </div>
-        <div class="tab-btn" 
-             onclick="switchTab('custom-c', this)"
-             ondrop="window.handleTabDrop(event, 'custom-c')" 
-             ondragover="window.allowTabDrop(event)">
-            <div class="icon-grid"><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div><div class="icon-dot"></div></div> Custom C
-        </div>
+    <div class="section-row">
+        <div class="section-label">Drill collections</div>
+        <div class="section-count" id="collection-count"></div>
     </div>
 
-    <div id="view-basic" class="drill-list"></div>
-    <div id="view-combined" class="drill-list hidden"></div>
-    <div id="view-complex" class="drill-list hidden"></div>
-    <div id="view-custom-a" class="drill-list hidden"></div>
-    <div id="view-custom-b" class="drill-list hidden"></div>
-    <div id="view-custom-c" class="drill-list hidden"></div>
+    <div id="collection-list" class="collection-list"></div>
+    <button class="collection-add" onclick="window.handleNewCollection()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New collection
+    </button>
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.2.4.5</div>
+        <div class="app-version">v.3.0.0-a2</div>
     </div>
+
+    </div><!-- /screen-home -->
+
+    <div id="screen-collection" class="hidden">
+        <div class="topbar">
+            <button class="btn-home" onclick="window.goHome()" aria-label="Home">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
+            </button>
+            <h1 id="collection-title"></h1>
+            <span class="nova-tag hidden" id="collection-tag">Nova</span>
+        </div>
+
+        <div class="settings-card">
+            <div class="control-group" id="grp-difficulty">
+                <div style="text-align:center; font-size:0.65rem; color:var(--text-light); margin-bottom:5px; font-weight:700;">DIFFICULTY LEVEL</div>
+                <div class="level-select">
+                    <div class="lvl-dot active" data-level="1" onclick="setLevel(1)">1</div>
+                    <div class="lvl-dot" data-level="2" onclick="setLevel(2)">2</div>
+                    <div class="lvl-dot" data-level="3" onclick="setLevel(3)">3</div>
+                </div>
+            </div>
+
+            <div class="control-pill" style="margin-bottom: 10px; box-shadow:none; background:transparent; padding:0;">
+                <div class="mode-switch" id="mode-switch">
+                    <div class="mode-option active" data-mode="reps" onclick="setMode('reps')">Reps</div>
+                    <div class="mode-option" data-mode="time" onclick="setMode('time')">Time</div>
+                </div>
+            </div>
+
+            <div class="controls-row">
+                <div class="control-pill" id="ui-reps">
+                    <label>Count</label>
+                    <input type="number" id="input-reps" value="10">
+                </div>
+                <div class="control-pill hidden" id="ui-time">
+                    <label>Time (s)</label>
+                    <input type="number" id="input-time" value="60" step="10">
+                </div>
+                <div class="control-pill">
+                    <label>Pause (s)</label> <input type="number" id="input-pause" value="0.0" step="0.1">
+                </div>
+            </div>
+        </div>
+
+        <div id="drill-list" class="drill-list"></div>
+    </div><!-- /screen-collection -->
     
     <div id="log" class="log-box"></div>
 </div>
@@ -216,14 +205,7 @@
                 <input type="text" id="dl-code" placeholder="ABC123" maxlength="6" 
                        style="text-align:center; letter-spacing:4px; text-transform:uppercase; font-size:1.6rem; color:var(--primary); font-weight:800;">
             </div>
-            <div>
-                <div class="section-label" style="text-align:center; margin-bottom:8px;">Select Destination</div>
-                <div class="mode-switch" id="dl-cat-switch">
-                    <div class="mode-option active" onclick="window.selectDlCategory('custom-a', this)">Custom A</div>
-                    <div class="mode-option" onclick="window.selectDlCategory('custom-b', this)">Custom B</div>
-                    <div class="mode-option" onclick="window.selectDlCategory('custom-c', this)">Custom C</div>
-                </div>
-            </div>
+            <div style="text-align:center; font-size:0.85rem; color:var(--text-light);">The drill is saved in <b>Imported drills</b>.</div>
         </div>
         <div class="modal-footer">
              <button class="btn-modal btn-save" onclick="window.performDownload()">Download & Import</button>
@@ -280,12 +262,8 @@
                        style="text-align:center; font-size:1.2rem; color:var(--primary); font-weight:800; background:transparent;">
             </div>
             <div>
-                <div class="section-label" style="text-align:center; margin-bottom:8px;">Select Destination</div>
-                <div class="mode-switch" id="save-cat-switch">
-                    <div class="mode-option active" onclick="window.selectSaveCategory('custom-a', this)">Custom A</div>
-                    <div class="mode-option" onclick="window.selectSaveCategory('custom-b', this)">Custom B</div>
-                    <div class="mode-option" onclick="window.selectSaveCategory('custom-c', this)">Custom C</div>
-                </div>
+                <div class="section-label" style="text-align:center; margin-bottom:8px;">Save to collection</div>
+                <div class="pick-list" id="save-cat-list"></div>
             </div>
         </div>
         <div class="modal-footer">

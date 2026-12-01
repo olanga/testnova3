@@ -1,4 +1,4 @@
-import { DEFAULT_DRILLS, RPM_MIN, RPM_MAX, SPIN_LIMITS, CATEGORIES, KEYS } from './constants.js';
+import { DEFAULT_DRILLS, RPM_MIN, RPM_MAX, SPIN_LIMITS, CATEGORIES, KEYS, MAX_COLLECTIONS } from './constants.js';
 import { showToast } from './utils.js';
 import { migrateV2ToV3, makeDefaultCollections, NOVA_COLLECTIONS, BANKS } from './migration.js';
 
@@ -88,7 +88,7 @@ export function initData() {
     userCustomDrills = { "custom-a": [], "custom-b": [], "custom-c": [] };
     collections.forEach(col => {
         if (col.type === 'nova') drillOrder[col.id] = col.drills.map(d => d.key);
-        else if (userCustomDrills[col.id]) userCustomDrills[col.id] = col.drills.map(d => ({ name: d.name, key: d.key }));
+        else userCustomDrills[col.id] = col.drills.map(d => ({ name: d.name, key: d.key }));
     });
 }
 
@@ -108,19 +108,84 @@ export function levelFor(key) {
     return key.startsWith('cust_') ? 1 : selectedLevel;
 }
 
+// --- Collections: helpers used by the screens ---
+export let currentCollectionId = null;
+export function setCurrentCollectionId(id) { currentCollectionId = id; }
+export function getCollection(id) { return collections.find(c => c.id === id); }
+
+// Drills of a collection in display order: [{key, name?}] (Nova drills have no stored name)
+export function collectionDrills(id) {
+    const col = getCollection(id);
+    if (!col) return [];
+    if (col.type === 'nova') return (drillOrder[id] || []).filter(k => currentDrills[k]).map(key => ({ key }));
+    return userCustomDrills[id] || [];
+}
+
+// Run settings are remembered per collection (level only matters in the 3 Nova collections)
+export const DEFAULT_COLLECTION_SETTINGS = { mode: 'reps', reps: 10, time: 60, pause: 0, level: 1 };
+export function getCollectionSettings(id) {
+    const col = getCollection(id);
+    return { ...DEFAULT_COLLECTION_SETTINGS, ...((col && col.settings) || {}) };
+}
+export function saveCollectionSettings(id, patch) {
+    const col = getCollection(id);
+    if (!col) return;
+    col.settings = { ...getCollectionSettings(id), ...patch };
+    saveCollections();
+}
+
+// Which user collection holds this drill?  -> { collectionId, entry } or null
+export function findUserDrill(key) {
+    for (const id in userCustomDrills) {
+        const entry = userCustomDrills[id].find(d => d.key === key);
+        if (entry) return { collectionId: id, entry };
+    }
+    return null;
+}
+
+export function makeDrillKey(name) {
+    return `cust_${name.replace(/\s+/g, '_')}_${Date.now()}${Math.floor(Math.random() * 1000)}`;
+}
+
+export const COLLECTION_NAME_MAX = 30;
+export function validateCollectionName(name) {
+    name = (name || '').trim();
+    if (!name) return "Enter a name";
+    if (name.length > COLLECTION_NAME_MAX) return `Name too long (Max ${COLLECTION_NAME_MAX})`;
+    if (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(name)) return "Invalid characters";
+    if (collections.some(c => c.name.toLowerCase() === name.toLowerCase())) return "Name already exists";
+    return null;
+}
+
+// Returns { collection } or { error }
+export function createCollection(name) {
+    name = (name || '').trim();
+    if (collections.length >= MAX_COLLECTIONS) return { error: `Maximum ${MAX_COLLECTIONS} collections reached` };
+    const err = validateCollectionName(name);
+    if (err) return { error: err };
+    const col = { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1000), name, type: 'user', drills: [] };
+    collections.push(col);
+    userCustomDrills[col.id] = [];
+    saveCollections();
+    return { collection: col };
+}
+
 export function saveCollections() {
     NOVA_COLLECTIONS.forEach(n => {
         const col = collections.find(c => c.id === n.id);
         if (col && drillOrder[n.id]) col.drills = drillOrder[n.id].map(key => ({ key }));
     });
+    // CSV import (until it is reworked) can still fill the old Custom A/B/C banks
     BANKS.forEach(b => {
         const list = userCustomDrills[b.id] || [];
-        let col = collections.find(c => c.id === b.id);
-        if (!col && list.length > 0) {
-            col = { id: b.id, name: b.name, type: 'user', drills: [] };
-            collections.push(col);
+        if (!collections.find(c => c.id === b.id) && list.length > 0) {
+            collections.push({ id: b.id, name: b.name, type: 'user', drills: [] });
         }
-        if (col) col.drills = list.map(d => ({ key: d.key, name: d.name }));
+    });
+    collections.forEach(col => {
+        if (col.type === 'nova') return;
+        const list = userCustomDrills[col.id];
+        if (list) col.drills = list.map(d => ({ key: d.key, name: d.name }));
     });
     localStorage.setItem(KEYS.collections, JSON.stringify({ v: 1, collections }));
 }
@@ -214,9 +279,10 @@ export function importCustomDrills(csvText) {
         const lines = csvText.split(/\r?\n/);
         const newCustomData = { "custom-a": [], "custom-b": [], "custom-c": [] };
         
-        for (let cat in userCustomDrills) {
-            userCustomDrills[cat].forEach(drill => { if (currentDrills[drill.key]) delete currentDrills[drill.key]; });
-        }
+        // (CSV import is reworked later; for now it only replaces the old Custom A/B/C banks)
+        BANKS.forEach(b => {
+            (userCustomDrills[b.id] || []).forEach(drill => { if (currentDrills[drill.key]) delete currentDrills[drill.key]; });
+        });
 
         const customBuilder = {}; 
         const factoryBuilder = {}; 
@@ -307,7 +373,7 @@ export function importCustomDrills(csvText) {
                 currentDrills[key][lvl] = sortedBalls.map(bKey => customBuilder[key][lvl][bKey]);
             }
         }
-        userCustomDrills = newCustomData;
+        Object.assign(userCustomDrills, newCustomData);
 
         for (let key in factoryBuilder) {
             if (!currentDrills[key]) currentDrills[key] = {};

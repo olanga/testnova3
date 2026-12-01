@@ -13,6 +13,7 @@ import {
     currentDrills,
     saveDrillsToStorage,
     saveCollections,
+    makeDrillKey,
     selectedLevel,
     countdownSeconds,
     setCountdownSeconds
@@ -35,12 +36,12 @@ import {
     updateDrillButtonStates, 
     setTheme, 
     toggleMenu, 
-    switchTab, 
     updateStatsUI,
     showSessionSummary 
 } from './ui.js';
 
 import { showToast } from './utils.js';
+import { initScreens, renderAll, chooseLevel, chooseMode } from './screens.js';
 
 import { 
     startDrillSequence, 
@@ -56,7 +57,7 @@ import { downloadDrill } from './cloud.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     initData();
-    renderDrillButtons();
+    initScreens();
     updateStatsUI();
     setupEventListeners();
     console.log("Nova Drill Control: Modules Loaded");
@@ -119,7 +120,7 @@ function setupEventListeners() {
     });
 
     document.addEventListener('drills-updated', () => {
-        renderDrillButtons();
+        renderAll();
         updateDrillButtonStates();
     });
     
@@ -153,29 +154,9 @@ window.toggleDebugLog = () => {
     if (menu) menu.classList.remove('open');
 };
 window.setTheme = setTheme;
-window.switchTab = switchTab;
 
-window.setLevel = (lvl, btn) => {
-    setLevel(lvl);
-    document.querySelectorAll('.lvl-dot').forEach(d => d.classList.remove('active'));
-    if(btn) btn.classList.add('active');
-};
-
-window.setMode = (mode, btn) => {
-    setMode(mode);
-    document.querySelectorAll('.mode-option').forEach(d => d.classList.remove('active'));
-    if(btn) btn.classList.add('active');
-    
-    const uiReps = document.getElementById('ui-reps');
-    const uiTime = document.getElementById('ui-time');
-    if(mode === 'reps') {
-        uiReps?.classList.remove('hidden');
-        uiTime?.classList.add('hidden');
-    } else {
-        uiReps?.classList.add('hidden');
-        uiTime?.classList.remove('hidden');
-    }
-};
+window.setLevel = (lvl) => chooseLevel(lvl);
+window.setMode = (mode) => chooseMode(mode);
 
 window.resetStats = resetStats;
 window.saveAsDefault = saveAsDefault;
@@ -190,7 +171,7 @@ window.handleCSVUpload = (event) => {
     reader.onload = function(e) { 
         const success = importCustomDrills(e.target.result);
         if(success) {
-            renderDrillButtons();
+            renderAll();
             toggleMenu(); 
         }
     };
@@ -206,7 +187,7 @@ window.stopRun = stopRun;
 
 window.handleDrillClick = (key, btn) => {
     if (!bleState.isConnected) {
-        showToast("Device not connected");
+        showToast("Not connected - connect on the home screen");
         return;
     }
     document.querySelectorAll('.btn-drill').forEach(b => b.classList.remove('running'));
@@ -216,7 +197,7 @@ window.handleDrillClick = (key, btn) => {
 
 // --- DOWNLOAD MODAL LOGIC (New) ---
 
-let selectedDownloadCat = 'custom-a';
+const IMPORT_TARGET = 'imported';   // drills imported with a share code always land here
 
 // 1. Open the Modal
 window.handleDownloadDialog = () => {
@@ -224,17 +205,8 @@ window.handleDownloadDialog = () => {
     const menu = document.getElementById('theme-menu');
     if(menu) menu.classList.remove('open');
 
-    // Reset State
-    selectedDownloadCat = 'custom-a';
     const codeInput = document.getElementById('dl-code');
     if (codeInput) codeInput.value = '';
-    
-    // Reset Switch UI to default (A)
-    const switchEl = document.getElementById('dl-cat-switch');
-    if(switchEl) {
-        Array.from(switchEl.children).forEach(c => c.classList.remove('active'));
-        if(switchEl.children[0]) switchEl.children[0].classList.add('active'); 
-    }
 
     const modal = document.getElementById('download-modal');
     if(modal) {
@@ -247,15 +219,6 @@ window.handleDownloadDialog = () => {
 window.closeDownloadModal = () => {
     const modal = document.getElementById('download-modal');
     if(modal) modal.classList.remove('open');
-};
-
-// 3. Handle Tab Switching inside Modal
-window.selectDlCategory = (val, btn) => {
-    selectedDownloadCat = val;
-    if(btn && btn.parentElement) {
-        Array.from(btn.parentElement.children).forEach(c => c.classList.remove('active'));
-        btn.classList.add('active');
-    }
 };
 
 // 4. Perform Download
@@ -272,9 +235,8 @@ window.performDownload = async () => {
 
     // Check capacity before calling server
     // UPDATED LIMIT: 100
-    if (userCustomDrills[selectedDownloadCat].length >= 100) {
-        const catChar = selectedDownloadCat.split('-')[1].toUpperCase();
-        showToast(`Bank ${catChar} is full!`);
+    if (userCustomDrills[IMPORT_TARGET].length >= 100) {
+        showToast("Imported drills is full (Max 100) - delete some first");
         return;
     }
 
@@ -289,17 +251,15 @@ window.performDownload = async () => {
 
         let name = data.name;
         // Check for duplicates in the specific target category
-        const existingNames = userCustomDrills[selectedDownloadCat].map(d => d.name);
+        const existingNames = userCustomDrills[IMPORT_TARGET].map(d => d.name);
         if (existingNames.includes(name)) {
             name = `${name} (Imp)`;
         }
 
-        // Unique Key Generation
-        const catChar = selectedDownloadCat.split('-')[1].toUpperCase();
-        const newKey = `cust_${catChar}_${name.replace(/\s+/g, '_')}_${Date.now()}`;
+        const newKey = makeDrillKey(name);
 
         // Save Data
-        userCustomDrills[selectedDownloadCat].push({ name: name, key: newKey });
+        userCustomDrills[IMPORT_TARGET].push({ name: name, key: newKey });
         
         const newDrillObj = { 1: [], 2: [], 3: [], random: data.random };
         newDrillObj[1] = data.params; 
@@ -309,14 +269,10 @@ window.performDownload = async () => {
         saveDrillsToStorage();
 
         // UI Refresh
-        renderDrillButtons();
+        renderAll();
         window.closeDownloadModal();
-        
-        // Auto-switch to the target tab
-        const tabBtn = document.querySelector(`.tab-btn[onclick*="${selectedDownloadCat}"]`);
-        if (tabBtn) switchTab(selectedDownloadCat, tabBtn);
 
-        showToast(`Imported to ${catChar}`);
+        showToast("Imported to Imported drills");
         toggleMenu(); // Close main menu if it was open behind modal
 
     } catch (e) {

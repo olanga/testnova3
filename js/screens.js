@@ -1,0 +1,177 @@
+// Home screen (list of collections) and collection screen (settings + drills of one collection).
+import {
+    collections, currentCollectionId, setCurrentCollectionId, getCollection, collectionDrills,
+    getCollectionSettings, saveCollectionSettings, setLevel, setMode, createCollection
+} from './state.js';
+import { MAX_COLLECTIONS } from './constants.js';
+import { renderDrillButtons, updateDrillButtonStates } from './ui.js';
+import { isRunActive } from './runner.js';
+import { showToast } from './utils.js';
+
+const $ = (id) => document.getElementById(id);
+
+// --- Home ---
+
+export function renderHome() {
+    const list = $('collection-list');
+    if (!list) return;
+    list.innerHTML = '';
+
+    collections.forEach(col => {
+        const row = document.createElement('button');
+        row.className = 'collection-row' + (col.type === 'nova' ? ' nova' : '');
+        row.onclick = () => openCollection(col.id);
+
+        const icon = document.createElement('div');
+        icon.className = 'collection-icon';
+        icon.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
+        row.appendChild(icon);
+
+        const name = document.createElement('span');
+        name.className = 'collection-name';
+        name.textContent = col.name;
+        row.appendChild(name);
+
+        if (col.type === 'nova') {
+            const tag = document.createElement('span');
+            tag.className = 'nova-tag';
+            tag.textContent = 'Nova';
+            row.appendChild(tag);
+        }
+
+        const n = collectionDrills(col.id).length;
+        const count = document.createElement('span');
+        count.className = 'collection-count-pill';
+        count.textContent = n === 1 ? '1 drill' : `${n} drills`;
+        row.appendChild(count);
+
+        const chev = document.createElement('span');
+        chev.className = 'collection-chevron';
+        chev.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
+        row.appendChild(chev);
+
+        list.appendChild(row);
+    });
+
+    const counter = $('collection-count');
+    if (counter) counter.textContent = `${collections.length} of ${MAX_COLLECTIONS}`;
+}
+
+window.handleNewCollection = () => {
+    if (collections.length >= MAX_COLLECTIONS) {
+        showToast(`Maximum ${MAX_COLLECTIONS} collections reached`);
+        return;
+    }
+    const name = prompt("Name of the new collection:");
+    if (name === null) return;
+    const res = createCollection(name);
+    if (res.error) { showToast(res.error); return; }
+    renderHome();
+    showToast(`Created ${res.collection.name}`);
+};
+
+// --- Navigation ---
+
+function show(screen) {
+    $('screen-home').classList.toggle('hidden', screen !== 'home');
+    $('screen-collection').classList.toggle('hidden', screen !== 'collection');
+    window.scrollTo(0, 0);
+}
+
+export function showHome() {
+    setCurrentCollectionId(null);
+    renderHome();
+    show('home');
+    updateDrillButtonStates();
+}
+
+export function openCollection(id, push = true) {
+    const col = getCollection(id);
+    if (!col) { showHome(); return; }
+    const alreadyThere = currentCollectionId === id;
+    setCurrentCollectionId(id);
+
+    $('collection-title').textContent = col.name;
+    $('collection-tag').classList.toggle('hidden', col.type !== 'nova');
+    $('grp-difficulty').style.display = col.type === 'nova' ? 'flex' : 'none';
+
+    const s = getCollectionSettings(id);
+    setMode(s.mode);
+    setLevel(col.type === 'nova' ? s.level : 1);
+    applyModeUI(s.mode);
+    applyLevelUI(col.type === 'nova' ? s.level : 1);
+    $('input-reps').value = s.reps;
+    $('input-time').value = s.time;
+    $('input-pause').value = Number(s.pause).toFixed(1);
+
+    show('collection');
+    renderDrillButtons();
+    updateDrillButtonStates();
+    if (push && !alreadyThere) history.pushState({ collection: id }, '');
+}
+
+window.goHome = () => {
+    if (history.state && history.state.collection) history.back();
+    else showHome();
+};
+
+// --- Per-collection run settings ---
+
+function applyModeUI(mode) {
+    document.querySelectorAll('#mode-switch .mode-option').forEach(d => {
+        d.classList.toggle('active', d.dataset.mode === mode);
+    });
+    $('ui-reps').classList.toggle('hidden', mode !== 'reps');
+    $('ui-time').classList.toggle('hidden', mode === 'reps');
+}
+
+function applyLevelUI(lvl) {
+    document.querySelectorAll('.lvl-dot').forEach(d => {
+        d.classList.toggle('active', parseInt(d.dataset.level) === lvl);
+    });
+}
+
+export function chooseMode(mode) {
+    setMode(mode);
+    applyModeUI(mode);
+    if (currentCollectionId) saveCollectionSettings(currentCollectionId, { mode });
+}
+
+export function chooseLevel(lvl) {
+    setLevel(lvl);
+    applyLevelUI(lvl);
+    if (currentCollectionId) saveCollectionSettings(currentCollectionId, { level: lvl });
+}
+
+function storeInputs() {
+    if (!currentCollectionId) return;
+    const reps = Math.max(1, Math.min(9999, parseInt($('input-reps').value) || 10));
+    const time = Math.max(1, Math.min(9999, parseInt($('input-time').value) || 60));
+    let pause = parseFloat($('input-pause').value);
+    if (isNaN(pause)) pause = 0;
+    pause = Math.max(0, Math.min(5, pause));
+    saveCollectionSettings(currentCollectionId, { reps, time, pause });
+}
+
+export function initScreens() {
+    ['input-reps', 'input-time', 'input-pause'].forEach(id => $(id).addEventListener('change', storeInputs));
+
+    // The phone's back button leaves a collection instead of leaving the app
+    history.replaceState(null, '');
+    window.addEventListener('popstate', (e) => {
+        const id = e.state && e.state.collection;
+        if (isRunActive() && currentCollectionId) {
+            history.pushState({ collection: currentCollectionId }, '');
+            return;
+        }
+        if (id) openCollection(id, false); else showHome();
+    });
+
+    document.addEventListener('open-collection', (e) => openCollection(e.detail));
+    showHome();
+}
+
+export function renderAll() {
+    renderHome();
+    if (currentCollectionId) renderDrillButtons();
+}

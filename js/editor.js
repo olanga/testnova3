@@ -1,5 +1,5 @@
-import { currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections } from './state.js';
-import { SPIN_LIMITS, RPM_MIN, RPM_MAX } from './constants.js';
+import { currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, findUserDrill, makeDrillKey, createCollection } from './state.js';
+import { SPIN_LIMITS, RPM_MIN, RPM_MAX, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION } from './constants.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { showToast, clamp, toggleBodyScroll } from './utils.js';
 import { uploadDrill, SHARE_SERVER_HOST } from './cloud.js';
@@ -8,7 +8,7 @@ import { startTestRun } from './runner.js';
 // --- Local State ---
 let tempDrillData = null;
 let editingDrillKey = null;
-let selectedSaveCat = 'custom-a'; 
+let selectedSaveCat = null; 
 
 // --- Public Module Functions ---
 
@@ -393,16 +393,59 @@ window.handleDeleteBall = (stepIdx, optIdx) => {
     renderEditor();
 };
 
+// --- Save As: pick the target collection from a list ---
+
+function targetCollections() {
+    return collections.filter(c => c.type !== 'nova');   // Nova collections take no new drills
+}
+
+function renderSaveAsList() {
+    const box = document.getElementById('save-cat-list');
+    if (!box) return;
+    box.innerHTML = '';
+
+    targetCollections().forEach(col => {
+        const n = (userCustomDrills[col.id] || []).length;
+        const full = n >= MAX_DRILLS_PER_COLLECTION;
+        const row = document.createElement('div');
+        row.className = 'pick-row' + (col.id === selectedSaveCat ? ' selected' : '') + (full ? ' full' : '');
+        const name = document.createElement('span');
+        name.textContent = col.name;
+        const info = document.createElement('span');
+        info.className = 'pick-info';
+        info.textContent = full ? 'full' : `${n} / ${MAX_DRILLS_PER_COLLECTION}`;
+        row.appendChild(name);
+        row.appendChild(info);
+        if (!full) row.onclick = () => { selectedSaveCat = col.id; renderSaveAsList(); };
+        box.appendChild(row);
+    });
+
+    if (collections.length < MAX_COLLECTIONS) {
+        const add = document.createElement('div');
+        add.className = 'pick-row pick-new';
+        add.textContent = '+ New collection…';
+        add.onclick = () => {
+            const name = prompt("Name of the new collection:");
+            if (name === null) return;
+            const res = createCollection(name);
+            if (res.error) { showToast(res.error); return; }
+            selectedSaveCat = res.collection.id;
+            renderSaveAsList();
+        };
+        box.appendChild(add);
+    }
+}
+
 window.handleSaveAsDrill = () => {
-    selectedSaveCat = 'custom-a';
+    // Default target: the collection you are in, otherwise the first one with room
+    const open = getCollection(currentCollectionId);
+    const hasRoom = (c) => c && c.type !== 'nova' && (userCustomDrills[c.id] || []).length < MAX_DRILLS_PER_COLLECTION;
+    const fallback = targetCollections().find(hasRoom);
+    selectedSaveCat = hasRoom(open) ? open.id : (fallback ? fallback.id : null);
+
     const nameInput = document.getElementById('save-name');
     if (nameInput) nameInput.value = '';
-    
-    const switchEl = document.getElementById('save-cat-switch');
-    if(switchEl) {
-        Array.from(switchEl.children).forEach(c => c.classList.remove('active'));
-        if(switchEl.children[0]) switchEl.children[0].classList.add('active');
-    }
+    renderSaveAsList();
 
     document.getElementById('save-as-modal').classList.add('open');
     setTimeout(() => { if(nameInput) nameInput.focus(); }, 100);
@@ -412,13 +455,6 @@ window.closeSaveAsModal = () => {
     document.getElementById('save-as-modal').classList.remove('open');
 };
 
-window.selectSaveCategory = (val, btn) => {
-    selectedSaveCat = val;
-    const parent = btn.parentElement;
-    Array.from(parent.children).forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-};
-
 window.performSaveAs = () => {
     const newName = document.getElementById('save-name').value.trim();
     if(!newName) { showToast("Enter a name"); return; }
@@ -426,12 +462,13 @@ window.performSaveAs = () => {
     if (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(newName)) { showToast("Invalid characters"); return; }
 
     const targetCat = selectedSaveCat;
-    if (userCustomDrills[targetCat].length >= 100) { 
-            showToast("That bank is full (Max 100)!"); return; 
+    const target = getCollection(targetCat);
+    if (!target || !userCustomDrills[targetCat]) { showToast("Choose a collection"); return; }
+    if (userCustomDrills[targetCat].length >= MAX_DRILLS_PER_COLLECTION) { 
+        showToast(`${target.name} is full (Max ${MAX_DRILLS_PER_COLLECTION})`); return; 
     }
 
-    const catChar = targetCat.split('-')[1].toUpperCase(); 
-    const newKey = `cust_${catChar}_${newName.replace(/\s+/g, '_')}_${Date.now()}`;
+    const newKey = makeDrillKey(newName);
     userCustomDrills[targetCat].push({ name: newName, key: newKey });
 
     let baseDrill = currentDrills[editingDrillKey] || { 1: [], 2: [], 3: [] }; 
@@ -452,20 +489,17 @@ window.performSaveAs = () => {
     closeEditor();
     openEditor(newKey);
     document.dispatchEvent(new CustomEvent('drills-updated'));
-    
-    const tabBtn = document.querySelector(`.tab-btn[onclick*="${targetCat}"]`);
-    if (tabBtn) switchTab(targetCat, tabBtn);
-    showToast(`Saved to ${catChar}`);
+    document.dispatchEvent(new CustomEvent('open-collection', { detail: targetCat }));
+    showToast(`Saved to ${target.name}`);
 };
 
 window.handleDeleteDrill = () => {
     if (!editingDrillKey || !editingDrillKey.startsWith('cust_')) return;
     if (!confirm("Delete this drill?")) return;
 
-    const parts = editingDrillKey.split('_');
-    const catKey = `custom-${parts[1].toLowerCase()}`;
-    if (userCustomDrills[catKey]) {
-        userCustomDrills[catKey] = userCustomDrills[catKey].filter(d => d.key !== editingDrillKey);
+    const owner = findUserDrill(editingDrillKey);
+    if (owner) {
+        userCustomDrills[owner.collectionId] = userCustomDrills[owner.collectionId].filter(d => d.key !== editingDrillKey);
     }
 
     delete currentDrills[editingDrillKey];
@@ -487,13 +521,9 @@ window.handleRenameDrill = () => {
     if (!newName || newName === currentName) return;
     if (newName.length > 40) { showToast("Name too long"); return; }
 
-    const parts = editingDrillKey.split('_'); 
-    const catChar = parts[1]; 
-    const catListKey = `custom-${catChar.toLowerCase()}`;
-    const newKey = `cust_${catChar}_${newName.replace(/\s+/g, '_')}_${Date.now()}`;
-    
-    const list = userCustomDrills[catListKey];
-    const entry = list.find(d => d.key === editingDrillKey);
+    const newKey = makeDrillKey(newName);
+    const owner = findUserDrill(editingDrillKey);
+    const entry = owner ? owner.entry : null;
     
     if (entry) {
         entry.name = newName;
@@ -516,12 +546,8 @@ function updateTitleDisplay(key) {
     
     if (key.startsWith('cust_')) {
         isCustom = true;
-        const parts = key.split('_');
-        if (parts.length >= 3) {
-           const catKey = `custom-${parts[1].toLowerCase()}`;
-           const entry = userCustomDrills[catKey]?.find(d => d.key === key);
-           displayName = entry ? entry.name : key.replace(/^cust_[A-C]_/, '');
-        }
+        const owner = findUserDrill(key);
+        displayName = owner ? owner.entry.name : key.replace(/^cust_([A-C]_)?/, '');
     } else {
         displayName = key.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
     }

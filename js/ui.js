@@ -1,6 +1,10 @@
 import { 
     currentDrills, 
     userCustomDrills, 
+    currentCollectionId,
+    collectionDrills,
+    getCollection,
+    makeDrillKey,
     appStats, 
     drillOrder, 
     saveDrillOrder, 
@@ -15,11 +19,12 @@ import { bleState } from './bluetooth.js';
 import { showToast, formatDuration } from './utils.js'; 
 import { openEditor } from './editor.js';
 
-// --- NEW: Handle Create New Drill ---
-window.handleCreateNewDrill = (category) => {
-    // UPDATED LIMIT: 100
-    if (userCustomDrills[category].length >= 100) {
-        showToast("Category is full (Max 100)");
+// --- Create a new drill in a collection ---
+window.handleCreateNewDrill = (collectionId) => {
+    const list = userCustomDrills[collectionId];
+    if (!list) return;
+    if (list.length >= 100) {
+        showToast("Collection is full (Max 100)");
         return;
     }
 
@@ -36,10 +41,9 @@ window.handleCreateNewDrill = (category) => {
         return; 
     }
 
-    const catChar = category.split('-')[1].toUpperCase();
-    const newKey = `cust_${catChar}_${newName.replace(/\s+/g, '_')}_${Date.now()}`;
+    const newKey = makeDrillKey(newName);
 
-    userCustomDrills[category].push({ name: newName, key: newKey });
+    list.push({ name: newName, key: newKey });
 
     currentDrills[newKey] = { 
         1: [[[4123, 2233, 50, 0, 50, 1, 1, 5, 2, 'top']]], 
@@ -56,111 +60,28 @@ window.handleCreateNewDrill = (category) => {
     openEditor(newKey);
 };
 
-// --- NEW: Drag & Drop to Tab Handlers ---
-
-window.allowTabDrop = (e) => {
-    e.preventDefault(); 
-};
-
-window.handleTabDrop = (e, targetCat) => {
-    e.preventDefault();
-    const key = e.dataTransfer.getData('text/plain');
-    if (!key) return;
-
-    let sourceCat = null;
-    let drillObj = null;
-    let drillIndex = -1;
-
-    ['custom-a', 'custom-b', 'custom-c'].forEach(cat => {
-        const idx = userCustomDrills[cat].findIndex(d => d.key === key);
-        if (idx !== -1) {
-            sourceCat = cat;
-            drillIndex = idx;
-            drillObj = userCustomDrills[cat][idx];
-        }
-    });
-
-    if (!sourceCat) return; 
-    if (sourceCat === targetCat) return; 
-    
-    // UPDATED LIMIT: 100
-    if (userCustomDrills[targetCat].length >= 100) {
-        showToast(`Bank ${targetCat.split('-')[1].toUpperCase()} is full!`);
-        return;
-    }
-
-    const targetChar = targetCat.split('-')[1].toUpperCase();
-    let newKey = key.replace(/^cust_[ABC]_/i, `cust_${targetChar}_`);
-    
-    if (currentDrills[newKey]) {
-        newKey = `${newKey}_${Date.now()}`;
-    }
-
-    currentDrills[newKey] = JSON.parse(JSON.stringify(currentDrills[key]));
-    
-    userCustomDrills[targetCat].push({
-        name: drillObj.name,
-        key: newKey
-    });
-
-    userCustomDrills[sourceCat].splice(drillIndex, 1);
-    delete currentDrills[key];
-
-    saveCollections();
-    saveDrillsToStorage();
-
-    renderDrillButtons(); 
-    showToast(`Moved to ${targetChar}`);
-    
-    const targetBtn = document.querySelector(`.tab-btn[onclick*="${targetCat}"]`);
-    if(targetBtn) switchTab(targetCat, targetBtn);
-};
-
-// --- EXISTING UI LOGIC ---
+// --- Drill list of the collection that is currently open ---
 
 export function renderDrillButtons() {
-    ['basic', 'combined', 'complex'].forEach(cat => {
-        const container = document.getElementById(`view-${cat}`);
-        if (!container) return;
-        container.innerHTML = '';
-        
-        if (drillOrder[cat]) {
-            drillOrder[cat].forEach(key => {
-                if (!currentDrills[key]) return; 
-                createButton(container, key, formatDrillName(key), true, cat); 
-            });
-        }
+    const container = document.getElementById('drill-list');
+    if (!container) return;
+    container.innerHTML = '';
+    if (!currentCollectionId) return;
+    const col = getCollection(currentCollectionId);
+    if (!col) return;
+
+    collectionDrills(col.id).forEach(item => {
+        const label = col.type === 'nova' ? formatDrillName(item.key) : item.name;
+        createButton(container, item.key, label, true, col.id);
     });
 
-    ['custom-a', 'custom-b', 'custom-c'].forEach(cat => {
-        const container = document.getElementById(`view-${cat}`);
-        if (!container) return;
-        container.innerHTML = '';
-        
-        userCustomDrills[cat].forEach(item => {
-            createButton(container, item.key, item.name, true, cat);
-        });
-
-        const addWrapper = document.createElement('div');
-        addWrapper.style.cssText = "width:100%; display:flex; justify-content:center; margin:15px 0 10px 0;";
-
+    if (col.type !== 'nova') {
         const addBtn = document.createElement('button');
-        addBtn.className = 'btn-swap'; 
-        addBtn.style.cssText = "width:40px; height:40px; color:var(--primary); border-color:var(--primary); font-size:1.2rem; box-shadow:0 2px 5px rgba(0,0,0,0.1);";
-        addBtn.title = "Create New Drill";
-        
-        addBtn.innerHTML = `
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-        `;
-        
-        addBtn.onclick = () => window.handleCreateNewDrill(cat);
-        
-        addWrapper.appendChild(addBtn);
-        container.appendChild(addWrapper);
-    });
+        addBtn.className = 'collection-add';
+        addBtn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> New drill';
+        addBtn.onclick = () => window.handleCreateNewDrill(col.id);
+        container.appendChild(addBtn);
+    }
 
     updateLastPlayedHighlight();
 }
@@ -315,24 +236,26 @@ function createButton(container, key, label, allowSort, category) {
     container.appendChild(btn);
 }
 
-function handleReorder(container, category) {
+function handleReorder(container, collectionId) {
     const buttons = Array.from(container.querySelectorAll('.btn-drill'));
     const newKeys = buttons.map(b => b.dataset.key);
-    
-    if (['basic', 'combined', 'complex'].includes(category)) {
-        if(newKeys.length === drillOrder[category].length) {
-            drillOrder[category] = newKeys;
+    const col = getCollection(collectionId);
+    if (!col) return;
+
+    if (col.type === 'nova') {
+        if (newKeys.length === drillOrder[collectionId].length) {
+            drillOrder[collectionId] = newKeys;
             saveDrillOrder();
         }
     } else {
-        if(newKeys.length === userCustomDrills[category].length) {
-            const oldList = userCustomDrills[category];
+        const oldList = userCustomDrills[collectionId];
+        if (newKeys.length === oldList.length) {
             const newList = [];
             newKeys.forEach(k => {
                 const item = oldList.find(d => d.key === k);
-                if(item) newList.push(item);
+                if (item) newList.push(item);
             });
-            userCustomDrills[category] = newList;
+            userCustomDrills[collectionId] = newList;
             saveCollections();
         }
     }
@@ -381,24 +304,6 @@ export function setTheme(themeName) {
     document.documentElement.setAttribute('data-theme', themeName);
     localStorage.setItem(KEYS.theme, themeName);
     toggleMenu();
-}
-
-export function switchTab(catName, btn) {
-    const tabs = ['basic','combined','complex','custom-a','custom-b','custom-c'];
-    tabs.forEach(c => {
-        const el = document.getElementById('view-'+c);
-        if(el) el.classList.add('hidden');
-    });
-    const target = document.getElementById('view-' + catName);
-    if(target) target.classList.remove('hidden');
-    
-    document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
-    if(btn) btn.classList.add('active');
-
-    const diffGroup = document.getElementById('grp-difficulty');
-    if(diffGroup) {
-        diffGroup.style.display = ['custom-a', 'custom-b', 'custom-c'].includes(catName) ? 'none' : 'flex';
-    }
 }
 
 function formatDrillName(key) {
