@@ -1192,3 +1192,17 @@ input[type="number"]:disabled { opacity: 0.5; cursor: not-allowed; color: var(--
 }
 .btn-trash { color: var(--danger); }
 .btn-delete-confirm { background: var(--danger); color: #fff; border: none; }
+
+/* v3: swipe left to delete (collections and own drills) */
+.swipe-del { touch-action: pan-y; position: relative; }
+.swipe-del.swiping { transition: none !important; }
+.swipe-del.swiping::after {
+    content: '';
+    position: absolute; left: 100%; top: 0; bottom: 0;
+    margin-left: -1px;
+    width: var(--swipe-w, 0);
+    background: var(--danger) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3 6 5 6 21 6'/%3E%3Cpath d='M19 6l-1 14H6L5 6'/%3E%3Cpath d='M10 11v6M14 11v6'/%3E%3Cpath d='M9 6V4h6v2'/%3E%3C/svg%3E") no-repeat center / 22px;
+    border-radius: 0 14px 14px 0;
+    opacity: 0.75;
+}
+.swipe-del.swipe-armed::after { opacity: 1; }

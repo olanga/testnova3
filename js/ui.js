@@ -5,6 +5,8 @@ import {
     collectionDrills,
     getCollection,
     makeDrillKey,
+    findUserDrill,
+    deleteDrill,
     appStats, 
     drillOrder, 
     saveDrillOrder, 
@@ -18,6 +20,7 @@ import { KEYS } from './constants.js';
 import { bleState } from './bluetooth.js';
 import { showToast, formatDuration } from './utils.js'; 
 import { openEditor } from './editor.js';
+import { makeSwipeable } from './swipe.js';
 
 // --- Create a new drill in a collection ---
 window.handleCreateNewDrill = (collectionId) => {
@@ -233,8 +236,37 @@ function createButton(container, key, label, allowSort, category) {
     btn.addEventListener('touchend', cancel);
     btn.addEventListener('touchcancel', cancel);
 
+    // Own drills can be deleted by swiping left (after a confirmation); Nova drills cannot
+    if (key.startsWith('cust_')) makeSwipeable(btn, () => askDeleteDrill(key));
+
     container.appendChild(btn);
 }
+
+let pendingDeleteDrill = null;
+
+function askDeleteDrill(key) {
+    const owner = findUserDrill(key);
+    if (!owner) return;
+    pendingDeleteDrill = key;
+    document.getElementById('delete-drill-name').textContent = owner.entry.name;
+    document.getElementById('delete-drill-modal').classList.add('open');
+}
+
+window.closeDeleteDrill = () => {
+    pendingDeleteDrill = null;
+    document.getElementById('delete-drill-modal').classList.remove('open');
+};
+
+window.performDeleteDrill = () => {
+    const key = pendingDeleteDrill;
+    const owner = key ? findUserDrill(key) : null;
+    window.closeDeleteDrill();
+    if (!owner) return;
+    const name = owner.entry.name;
+    if (!deleteDrill(key)) return;
+    renderDrillButtons();
+    showToast(`Deleted ${name}`);
+};
 
 function handleReorder(container, collectionId) {
     const buttons = Array.from(container.querySelectorAll('.btn-drill'));

@@ -179,6 +179,17 @@ export function renameCollection(id, name) {
     return { collection: col };
 }
 
+// Deletes one of the user's own drills (not a Nova drill)
+export function deleteDrill(key) {
+    const owner = findUserDrill(key);
+    if (!owner) return false;
+    userCustomDrills[owner.collectionId] = userCustomDrills[owner.collectionId].filter(d => d.key !== key);
+    delete currentDrills[key];
+    saveDrillsToStorage();
+    saveCollections();
+    return true;
+}
+
 // Deletes an own collection together with all its drills
 export function deleteCollection(id) {
     const col = getCollection(id);

@@ -8,6 +8,7 @@ import { MAX_COLLECTIONS } from './constants.js';
 import { renderDrillButtons, updateDrillButtonStates } from './ui.js';
 import { isRunActive } from './runner.js';
 import { showToast } from './utils.js';
+import { makeSwipeable } from './swipe.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -82,6 +83,7 @@ export function renderHome() {
             }
         });
         row.dataset.id = col.id;
+        if (col.type === 'user') makeSwipeable(row, () => askDeleteCollection(col.id));
         row.appendChild(grip);
 
         list.appendChild(row);
@@ -158,26 +160,36 @@ window.handleRenameCollection = () => {
     showToast("Renamed");
 };
 
-window.handleDeleteCollection = () => {
-    const col = getCollection(currentCollectionId);
+let pendingDeleteId = null;
+
+// Used by the trash button (collection screen) and by swiping a row on the home screen
+function askDeleteCollection(id) {
+    const col = getCollection(id);
     if (!col || col.type !== 'user') return;
+    pendingDeleteId = id;
     const n = collectionDrills(col.id).length;
     $('delete-coll-name').textContent = col.name;
     $('delete-coll-info').textContent = n === 0
         ? 'This collection is empty.'
         : (n === 1 ? 'Its 1 drill will be deleted as well.' : `All ${n} drills in it will be deleted as well.`);
     $('delete-collection-modal').classList.add('open');
+}
+
+window.handleDeleteCollection = () => askDeleteCollection(currentCollectionId);
+
+window.closeDeleteCollection = () => {
+    pendingDeleteId = null;
+    $('delete-collection-modal').classList.remove('open');
 };
 
-window.closeDeleteCollection = () => $('delete-collection-modal').classList.remove('open');
-
 window.performDeleteCollection = () => {
-    const col = getCollection(currentCollectionId);
+    const col = getCollection(pendingDeleteId);
     window.closeDeleteCollection();
     if (!col) return;
     const name = col.name;
+    const wasOpen = currentCollectionId === col.id;
     if (!deleteCollection(col.id)) return;
-    window.goHome();
+    if (wasOpen) window.goHome(); else renderHome();
     showToast(`Deleted ${name}`);
 };
 
