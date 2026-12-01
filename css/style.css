@@ -680,10 +680,10 @@ input[type="number"]:disabled { opacity: 0.5; cursor: not-allowed; color: var(--
 }
 
 #editor-drill-edit-icon {
-    font-size: 1rem;
-    opacity: 0.5;
     flex-shrink: 0; /* Ensures icon never disappears */
-    color: var(--primary);
+    color: var(--text-light);   /* same look as the rename pencil on the collection screen */
+    line-height: 0;
+    padding: 4px;
 }
 
 /* Row 2: Actions */
