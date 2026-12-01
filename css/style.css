@@ -1190,3 +1190,12 @@ input[type="number"]:disabled { opacity: 0.5; cursor: not-allowed; color: var(--
 .pick-row.full { opacity: 0.45; cursor: not-allowed; }
 .pick-row.pick-new { justify-content: center; color: var(--primary); background: transparent; border: 1.5px dashed var(--primary); }
 .pick-info { font-size: 0.75rem; font-weight: 700; color: var(--text-light); }
+
+/* v3: rename / delete collection */
+.btn-rename {
+    width: 30px; height: 30px; flex-shrink: 0; padding: 0;
+    border: none; background: transparent; color: var(--text-light);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.btn-trash { color: var(--danger); }
+.btn-delete-confirm { background: var(--danger); color: #fff; border: none; }

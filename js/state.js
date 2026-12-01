@@ -148,13 +148,37 @@ export function makeDrillKey(name) {
 }
 
 export const COLLECTION_NAME_MAX = 30;
-export function validateCollectionName(name) {
+export function validateCollectionName(name, exceptId = null) {
     name = (name || '').trim();
     if (!name) return "Enter a name";
     if (name.length > COLLECTION_NAME_MAX) return `Name too long (Max ${COLLECTION_NAME_MAX})`;
     if (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(name)) return "Invalid characters";
-    if (collections.some(c => c.name.toLowerCase() === name.toLowerCase())) return "Name already exists";
+    if (collections.some(c => c.id !== exceptId && c.name.toLowerCase() === name.toLowerCase())) return "Name already exists";
     return null;
+}
+
+// Own collections only (Nova collections and Imported drills keep their names)
+export function renameCollection(id, name) {
+    const col = getCollection(id);
+    if (!col || col.type !== 'user') return { error: "This collection cannot be renamed" };
+    name = (name || '').trim();
+    const err = validateCollectionName(name, id);
+    if (err) return { error: err };
+    col.name = name;
+    saveCollections();
+    return { collection: col };
+}
+
+// Deletes an own collection together with all its drills
+export function deleteCollection(id) {
+    const col = getCollection(id);
+    if (!col || col.type !== 'user') return false;
+    (userCustomDrills[id] || []).forEach(d => { delete currentDrills[d.key]; });
+    delete userCustomDrills[id];
+    collections.splice(collections.indexOf(col), 1);
+    saveDrillsToStorage();
+    saveCollections();
+    return true;
 }
 
 // Returns { collection } or { error }

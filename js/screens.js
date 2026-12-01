@@ -1,7 +1,8 @@
 // Home screen (list of collections) and collection screen (settings + drills of one collection).
 import {
     collections, currentCollectionId, setCurrentCollectionId, getCollection, collectionDrills,
-    getCollectionSettings, saveCollectionSettings, setLevel, setMode, createCollection
+    getCollectionSettings, saveCollectionSettings, setLevel, setMode, createCollection,
+    renameCollection, deleteCollection
 } from './state.js';
 import { MAX_COLLECTIONS } from './constants.js';
 import { renderDrillButtons, updateDrillButtonStates } from './ui.js';
@@ -94,6 +95,9 @@ export function openCollection(id, push = true) {
     $('collection-title').textContent = col.name;
     $('collection-tag').classList.toggle('hidden', col.type !== 'nova');
     $('grp-difficulty').style.display = col.type === 'nova' ? 'flex' : 'none';
+    // Only own collections can be renamed or deleted
+    $('btn-rename-collection').classList.toggle('hidden', col.type !== 'user');
+    $('btn-delete-collection').classList.toggle('hidden', col.type !== 'user');
 
     const s = getCollectionSettings(id);
     setMode(s.mode);
@@ -109,6 +113,40 @@ export function openCollection(id, push = true) {
     updateDrillButtonStates();
     if (push && !alreadyThere) history.pushState({ collection: id }, '');
 }
+
+window.handleRenameCollection = () => {
+    const col = getCollection(currentCollectionId);
+    if (!col || col.type !== 'user') return;
+    const name = prompt("Rename collection:", col.name);
+    if (name === null || name.trim() === col.name) return;
+    const res = renameCollection(col.id, name);
+    if (res.error) { showToast(res.error); return; }
+    $('collection-title').textContent = res.collection.name;
+    showToast("Renamed");
+};
+
+window.handleDeleteCollection = () => {
+    const col = getCollection(currentCollectionId);
+    if (!col || col.type !== 'user') return;
+    const n = collectionDrills(col.id).length;
+    $('delete-coll-name').textContent = col.name;
+    $('delete-coll-info').textContent = n === 0
+        ? 'This collection is empty.'
+        : (n === 1 ? 'Its 1 drill will be deleted as well.' : `All ${n} drills in it will be deleted as well.`);
+    $('delete-collection-modal').classList.add('open');
+};
+
+window.closeDeleteCollection = () => $('delete-collection-modal').classList.remove('open');
+
+window.performDeleteCollection = () => {
+    const col = getCollection(currentCollectionId);
+    window.closeDeleteCollection();
+    if (!col) return;
+    const name = col.name;
+    if (!deleteCollection(col.id)) return;
+    window.goHome();
+    showToast(`Deleted ${name}`);
+};
 
 window.goHome = () => {
     if (history.state && history.state.collection) history.back();
