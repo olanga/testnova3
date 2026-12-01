@@ -19,6 +19,15 @@ import { showToast } from './utils.js';
 const HEADER = "Collection;Ball;Name;Speed;Spin;Type;Height;Drop;BPM;Reps;Active;Scatter;Random";
 const NOVA_IDS = ['basic', 'combined', 'complex'];
 
+// What a CSV file can express about a drill (speed, spin, type, height, drop, BPM, reps, active, scatter).
+// Two drills with the same signature are the same drill, even if the motor speeds differ by rounding.
+function signature(steps) {
+    return JSON.stringify((steps || []).map(step => step.map(raw => {
+        const b = sanitizeBall(raw);
+        return b ? [b[7], b[8], b[9], b[2], b[3], Math.round(30 + b[4] * 0.6), b[5], b[6], b[10]] : null;
+    })));
+}
+
 function closeMenu() {
     const menu = document.getElementById('theme-menu');
     if (menu) menu.classList.remove('open');
@@ -81,7 +90,7 @@ export function importCollectionsCsv(csvText) {
         );
 
         // 2. apply
-        const r = { added: 0, updated: 0, newCollections: 0, dup: 0, full: 0, noCollection: 0, unknownNova: 0, bad: badRows };
+        const r = { added: 0, updated: 0, same: 0, newCollections: 0, dup: 0, full: 0, noCollection: 0, unknownNova: 0, bad: badRows };
 
         groups.forEach(({ set, drills }) => {
             if (set.novaId) {
@@ -94,6 +103,9 @@ export function importCollectionsCsv(csvText) {
                     const steps = stepsOf(d);
                     if (!steps) { r.bad++; return; }
                     if (!(drillOrder[set.novaId] || []).includes(key) || !currentDrills[key]) { r.unknownNova++; return; }
+                    const changed = signature(currentDrills[key][level]) !== signature(steps)
+                        || (d.random && !currentDrills[key].random);
+                    if (!changed) { r.same++; return; }
                     currentDrills[key][level] = steps;
                     if (d.random) currentDrills[key].random = true;
                     r.updated++;
@@ -127,7 +139,20 @@ export function importCollectionsCsv(csvText) {
         saveDrillsToStorage();
 
         const skipped = r.dup + r.full + r.noCollection + r.unknownNova + r.bad;
-        if (r.added + r.updated + r.newCollections === 0 && skipped === 0) { showToast("Nothing to import"); return false; }
+        if (r.added + r.updated + r.newCollections === 0) {
+            if (skipped === 0 && r.same === 0) { showToast("Nothing to import"); return false; }
+            // everything in the file was already there
+            const why = [];
+            if (r.same) why.push(`${r.same} Nova drill${r.same === 1 ? '' : 's'} unchanged`);
+            if (r.dup) why.push(`${r.dup} already there`);
+            if (r.full) why.push(`${r.full} collection full`);
+            if (r.noCollection) why.push(`${r.noCollection} no room for new collection`);
+            if (r.unknownNova) why.push(`${r.unknownNova} unknown Nova drill`);
+            if (r.bad) why.push(`${r.bad} invalid`);
+            showToast(`Nothing changed\n${why.join(', ')}`);
+            closeMenu();
+            return true;
+        }
 
         let msg = `Imported ${r.added} drill${r.added === 1 ? '' : 's'}`;
         if (r.newCollections) msg += `, ${r.newCollections} new collection${r.newCollections === 1 ? '' : 's'}`;
