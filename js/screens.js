@@ -25,7 +25,7 @@ export function renderHome() {
 
         const icon = document.createElement('div');
         icon.className = 'collection-icon';
-        icon.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
+        icon.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a1.5 1.5 0 011.5-1.5h4l2 2h8a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H5a1.5 1.5 0 01-1.5-1.5z"/></svg>';
         row.appendChild(icon);
 
         const name = document.createElement('span');
@@ -43,12 +43,13 @@ export function renderHome() {
         const n = collectionDrills(col.id).length;
         const count = document.createElement('span');
         count.className = 'collection-count-pill';
-        count.textContent = n === 1 ? '1 drill' : `${n} drills`;
+        count.textContent = n;
+        count.title = n === 1 ? '1 drill' : `${n} drills`;
         row.appendChild(count);
 
         const chev = document.createElement('span');
         chev.className = 'collection-chevron';
-        chev.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
+        chev.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
         row.appendChild(chev);
 
         list.appendChild(row);

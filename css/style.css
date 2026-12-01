@@ -1112,49 +1112,36 @@ input[type="number"]:disabled { opacity: 0.5; cursor: not-allowed; color: var(--
 
 .collection-row {
     width: 100%;
-    min-height: 72px;
-    padding: 0 14px;
+    min-height: 64px;
+    padding: 0 16px;
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     text-align: left;
     background: var(--surface);
     color: var(--text);
     border: none;
-    border-left: 6px solid var(--text-light);
-    border-radius: 16px;
-    box-shadow: 0 3px 8px var(--shadow);
+    border-radius: 14px;
+    box-shadow: 0 1px 4px var(--shadow);
     cursor: pointer;
     font-family: inherit;
     transition: transform 0.1s;
 }
-.collection-row.nova { border-left-color: var(--primary); }
 .collection-row:active { transform: scale(0.98); }
 
-.collection-icon {
-    width: 40px; height: 40px; flex-shrink: 0;
-    border-radius: 12px;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--bg);
-    color: var(--text-light);
-}
-.collection-row.nova .collection-icon { background: var(--primary-dim); color: var(--primary); }
+.collection-icon { flex-shrink: 0; display: flex; color: var(--text-light); }
 
 .collection-name {
     flex: 1; min-width: 0;
-    font-size: 1.05rem; font-weight: 700;
+    font-size: 1rem; font-weight: 600;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.collection-count-pill {
-    font-size: 0.78rem; font-weight: 700; white-space: nowrap;
-    color: var(--text-light); background: var(--bg);
-    padding: 4px 10px; border-radius: 12px;
-}
-.collection-chevron { display: flex; color: var(--text-light); }
+.collection-count-pill { font-size: 0.82rem; font-weight: 600; color: var(--text-light); min-width: 18px; text-align: right; }
+.collection-chevron { display: flex; color: var(--text-light); opacity: 0.7; }
 
 .nova-tag {
-    font-size: 0.65rem; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
-    padding: 3px 8px; border-radius: 10px; flex-shrink: 0;
+    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+    padding: 3px 7px; border-radius: 8px; flex-shrink: 0;
     background: var(--primary-dim); color: var(--primary);
 }
 
