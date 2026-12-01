@@ -105,3 +105,17 @@ export const DEFAULT_DRILLS = {
         random: true 
     }
 };
+// --- v3 storage keys (v2 keys are only ever READ, by migration.js) ---
+export const KEYS = {
+    collections: 'nova3_collections',
+    drills: 'nova3_drills',
+    defaults: 'nova3_defaults',
+    stats: 'nova3_stats',
+    theme: 'nova3_theme',
+    countdown: 'nova3_countdown',
+    lastPlayed: 'nova3_last_played',
+    migrated: 'nova3_migrated'
+};
+
+export const MAX_COLLECTIONS = 50;
+export const MAX_DRILLS_PER_COLLECTION = 100;

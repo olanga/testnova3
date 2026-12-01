@@ -15,6 +15,7 @@ const APP_SHELL = [
     './js/main.js',
     './js/state.js',
     './js/constants.js',
+    './js/migration.js',
     './js/ui.js',
     './js/editor.js',
     './js/runner.js',

@@ -1,4 +1,5 @@
-import { currentDrills, selectedLevel, runMode, appStats, setLastPlayed, countdownSeconds } from './state.js';
+import { KEYS } from './constants.js';
+import { currentDrills, selectedLevel, levelFor, runMode, appStats, setLastPlayed, countdownSeconds } from './state.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { log, showToast, clamp, toggleBodyScroll } from './utils.js';
 import { updateStatsUI, updateLastPlayedHighlight } from './ui.js';
@@ -68,7 +69,7 @@ function stopActiveClock() {
     const seconds = (Date.now() - activeSince) / 1000;
     activeSince = 0;
     appStats.seconds = (appStats.seconds || 0) + seconds;
-    localStorage.setItem('nova_stats', JSON.stringify(appStats));
+    localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
     updateStatsUI();
 }
 
@@ -83,7 +84,7 @@ const ui = {
 };
 
 export function startDrillSequence(drillName) {
-    const rawParams = currentDrills[drillName] ? currentDrills[drillName][selectedLevel] : null;
+    const rawParams = currentDrills[drillName] ? currentDrills[drillName][levelFor(drillName)] : null;
     if(!rawParams) {
          log("Drill data not found: " + drillName);
          return;
@@ -182,7 +183,7 @@ export function beginDrillExecution() {
     
     // --- FIX: Increment Drill Count ONCE per session, not per rep ---
     appStats.drills += 1;
-    localStorage.setItem('nova_stats', JSON.stringify(appStats));
+    localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
     updateStatsUI();
     // ---------------------------------------------------------------
 
@@ -276,7 +277,7 @@ async function runIteration() {
     // --- FIX: Only increment BALLS here (not in test mode) ---
     if (!isTestMode) {
         appStats.balls += ballsThrown;
-        localStorage.setItem('nova_stats', JSON.stringify(appStats));
+        localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
         updateStatsUI();
     }
     // --------------------------------------

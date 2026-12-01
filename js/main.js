@@ -12,6 +12,7 @@ import {
     userCustomDrills,
     currentDrills,
     saveDrillsToStorage,
+    saveCollections,
     selectedLevel,
     countdownSeconds,
     setCountdownSeconds
@@ -301,10 +302,10 @@ window.performDownload = async () => {
         userCustomDrills[selectedDownloadCat].push({ name: name, key: newKey });
         
         const newDrillObj = { 1: [], 2: [], 3: [], random: data.random };
-        newDrillObj[selectedLevel] = data.params; 
+        newDrillObj[1] = data.params; 
         currentDrills[newKey] = newDrillObj;
 
-        localStorage.setItem('custom_data', JSON.stringify(userCustomDrills));
+        saveCollections();
         saveDrillsToStorage();
 
         // UI Refresh

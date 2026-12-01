@@ -1,5 +1,14 @@
-import { DEFAULT_DRILLS, RPM_MIN, RPM_MAX, SPIN_LIMITS, CATEGORIES } from './constants.js';
+import { DEFAULT_DRILLS, RPM_MIN, RPM_MAX, SPIN_LIMITS, CATEGORIES, KEYS } from './constants.js';
 import { showToast } from './utils.js';
+import { migrateV2ToV3, makeDefaultCollections, NOVA_COLLECTIONS, BANKS } from './migration.js';
+
+// v3 data: runs once, before anything reads the nova3_* keys below.
+migrateV2ToV3(localStorage);
+
+// Canonical v3 model: ordered list of collections {id, name, type: nova|imported|user, drills:[{key, name?}]}.
+// userCustomDrills / drillOrder below are compatibility views the current UI still uses;
+// they are written back into `collections` by saveCollections().
+export let collections = [];
 
 export let currentDrills = {};
 export let userCustomDrills = { "custom-a": [], "custom-b": [], "custom-c": [] };
@@ -30,11 +39,11 @@ export function getSessionSummary() {
 // ----------------------------------
 
 // --- NEW: Last Played State ---
-export let lastPlayedDrill = localStorage.getItem('nova_last_played');
+export let lastPlayedDrill = localStorage.getItem(KEYS.lastPlayed);
 
 export function setLastPlayed(key) {
     lastPlayedDrill = key;
-    localStorage.setItem('nova_last_played', key);
+    localStorage.setItem(KEYS.lastPlayed, key);
 }
 // ------------------------------
 
@@ -50,40 +59,70 @@ function sanitizeCountdown(val) {
 }
 
 export let countdownSeconds = sanitizeCountdown(
-    localStorage.getItem('nova_countdown') ?? COUNTDOWN_DEFAULT
+    localStorage.getItem(KEYS.countdown) ?? COUNTDOWN_DEFAULT
 );
 
 export function setCountdownSeconds(val) {
     countdownSeconds = sanitizeCountdown(val);
-    localStorage.setItem('nova_countdown', countdownSeconds);
+    localStorage.setItem(KEYS.countdown, countdownSeconds);
     return countdownSeconds;
 }
 // ------------------------------------------
 
 export function initData() {
-    const savedTheme = localStorage.getItem('nova_theme_pref');
+    const savedTheme = localStorage.getItem(KEYS.theme);
     if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
-    const savedStats = localStorage.getItem('nova_stats');
+    const savedStats = localStorage.getItem(KEYS.stats);
     if (savedStats) { try { appStats = { balls: 0, drills: 0, seconds: 0, ...JSON.parse(savedStats) }; } catch(e){} }
 
-    const savedDrills = localStorage.getItem('custom_drills');
-    const userDefaults = localStorage.getItem('user_defaults');
-    const customData = localStorage.getItem('custom_data');
-    
-    const savedOrder = localStorage.getItem('drill_order');
-    if (savedOrder) {
-        try {
-            const parsedOrder = JSON.parse(savedOrder);
-            ['basic', 'combined', 'complex'].forEach(cat => {
-                if(parsedOrder[cat]) drillOrder[cat] = parsedOrder[cat];
-            });
-        } catch(e) { console.error("Error loading drill order", e); }
-    }
-
-    currentDrills = savedDrills ? JSON.parse(savedDrills) : 
+    const savedDrills = localStorage.getItem(KEYS.drills);
+    const userDefaults = localStorage.getItem(KEYS.defaults);
+    currentDrills = savedDrills ? JSON.parse(savedDrills) :
                    (userDefaults ? JSON.parse(userDefaults) : JSON.parse(JSON.stringify(DEFAULT_DRILLS)));
-    if (customData) userCustomDrills = JSON.parse(customData);
     normalizeDrills();
+
+    collections = loadCollections();
+
+    // Compatibility views for the current (v2-style) UI
+    drillOrder = JSON.parse(JSON.stringify(CATEGORIES));
+    userCustomDrills = { "custom-a": [], "custom-b": [], "custom-c": [] };
+    collections.forEach(col => {
+        if (col.type === 'nova') drillOrder[col.id] = col.drills.map(d => d.key);
+        else if (userCustomDrills[col.id]) userCustomDrills[col.id] = col.drills.map(d => ({ name: d.name, key: d.key }));
+    });
+}
+
+function loadCollections() {
+    try {
+        const raw = localStorage.getItem(KEYS.collections);
+        if (raw) {
+            const data = JSON.parse(raw);
+            if (data && Array.isArray(data.collections)) return data.collections;
+        }
+    } catch (e) { console.error("Error loading collections", e); }
+    return makeDefaultCollections();
+}
+
+// A drill that belongs to a Nova collection has 3 difficulty versions; every other drill has one (level 1).
+export function levelFor(key) {
+    return key.startsWith('cust_') ? 1 : selectedLevel;
+}
+
+export function saveCollections() {
+    NOVA_COLLECTIONS.forEach(n => {
+        const col = collections.find(c => c.id === n.id);
+        if (col && drillOrder[n.id]) col.drills = drillOrder[n.id].map(key => ({ key }));
+    });
+    BANKS.forEach(b => {
+        const list = userCustomDrills[b.id] || [];
+        let col = collections.find(c => c.id === b.id);
+        if (!col && list.length > 0) {
+            col = { id: b.id, name: b.name, type: 'user', drills: [] };
+            collections.push(col);
+        }
+        if (col) col.drills = list.map(d => ({ key: d.key, name: d.name }));
+    });
+    localStorage.setItem(KEYS.collections, JSON.stringify({ v: 1, collections }));
 }
 
 function normalizeDrills() {
@@ -103,40 +142,43 @@ function normalizeDrills() {
 
 export function setLevel(lvl) { selectedLevel = lvl; }
 export function setMode(mode) { runMode = mode; }
-export function saveDrillsToStorage() { localStorage.setItem('custom_drills', JSON.stringify(currentDrills)); }
+export function saveDrillsToStorage() { localStorage.setItem(KEYS.drills, JSON.stringify(currentDrills)); }
 
 export function saveDrillOrder() {
-    localStorage.setItem('drill_order', JSON.stringify(drillOrder));
+    saveCollections();
 }
 
 export function saveAsDefault() {
     if(confirm("Save current settings as your new personal default?")) {
-        localStorage.setItem('user_defaults', JSON.stringify(currentDrills));
+        localStorage.setItem(KEYS.defaults, JSON.stringify(currentDrills));
         showToast("Saved as Default");
     }
 }
 export function resetToDefault() {
-    const hasUserDefault = localStorage.getItem('user_defaults');
+    const hasUserDefault = localStorage.getItem(KEYS.defaults);
     if(confirm(hasUserDefault ? "Restore saved defaults?" : "Restore factory settings?")) {
         currentDrills = hasUserDefault ? JSON.parse(hasUserDefault) : JSON.parse(JSON.stringify(DEFAULT_DRILLS));
         drillOrder = JSON.parse(JSON.stringify(CATEGORIES));
-        localStorage.removeItem('drill_order');
         normalizeDrills();
-        localStorage.setItem('custom_drills', JSON.stringify(currentDrills));
+        saveCollections();
+        saveDrillsToStorage();
         showToast("Restored");
         document.dispatchEvent(new CustomEvent('drills-updated'));
     }
 }
 export function factoryReset() {
     if(confirm("WARNING: Delete ALL saved data and return to original factory state?")) {
-        localStorage.clear();
+        // Only v3 data is removed (v2 keys on the same origin are not ours to touch).
+        // The 'migrated' flag stays so v2 data is not imported again.
+        Object.keys(localStorage).filter(k => k.startsWith('nova3_') && k !== KEYS.migrated)
+            .forEach(k => localStorage.removeItem(k));
         location.reload();
     }
 }
 export function resetStats() {
     if(confirm("Reset stats?")) {
         appStats.balls = 0; appStats.drills = 0; appStats.seconds = 0;
-        localStorage.setItem('nova_stats', JSON.stringify(appStats));
+        localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
         showToast("Statistics Reset");
         document.dispatchEvent(new CustomEvent('stats-updated'));
     }
@@ -276,7 +318,7 @@ export function importCustomDrills(csvText) {
             }
         }
 
-        localStorage.setItem('custom_data', JSON.stringify(userCustomDrills));
+        saveCollections();
         saveDrillsToStorage();
         showToast("Imported Successfully");
         

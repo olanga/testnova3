@@ -1,4 +1,4 @@
-import { currentDrills, userCustomDrills, selectedLevel, saveDrillsToStorage } from './state.js';
+import { currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections } from './state.js';
 import { SPIN_LIMITS, RPM_MIN, RPM_MAX } from './constants.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { showToast, clamp, toggleBodyScroll } from './utils.js';
@@ -19,8 +19,8 @@ export function openEditor(key) {
     const chk = document.getElementById('chk-drill-random');
     if (chk) chk.checked = !!(currentDrills[key] && currentDrills[key].random);
 
-    if (currentDrills[key] && currentDrills[key][selectedLevel]) {
-        tempDrillData = JSON.parse(JSON.stringify(currentDrills[key][selectedLevel]));
+    if (currentDrills[key] && currentDrills[key][levelFor(key)]) {
+        tempDrillData = JSON.parse(JSON.stringify(currentDrills[key][levelFor(key)]));
     } else {
         const def = calculateRPMs(5, 2, 'top');
         tempDrillData = [[[def.top, def.bot, 50, 0, 50, 1, 1, 5, 2, 'top']]];
@@ -81,7 +81,7 @@ export function saveDrillChanges() {
         });
     });
 
-    currentDrills[editingDrillKey][selectedLevel] = tempDrillData;
+    currentDrills[editingDrillKey][levelFor(editingDrillKey)] = tempDrillData;
     saveDrillsToStorage();
 
     closeEditor();
@@ -436,14 +436,17 @@ window.performSaveAs = () => {
 
     let baseDrill = currentDrills[editingDrillKey] || { 1: [], 2: [], 3: [] }; 
     const newDrillData = JSON.parse(JSON.stringify(baseDrill));
-    newDrillData[selectedLevel] = tempDrillData;
+    // A new drill has one version only: the one currently being edited
+    newDrillData[1] = tempDrillData;
+    newDrillData[2] = [];
+    newDrillData[3] = [];
     
     const chk = document.getElementById('chk-drill-random');
     if (chk) newDrillData.random = chk.checked;
 
     currentDrills[newKey] = newDrillData;
     saveDrillsToStorage(); 
-    localStorage.setItem('custom_data', JSON.stringify(userCustomDrills));
+    saveCollections();
 
     window.closeSaveAsModal();
     closeEditor();
@@ -467,7 +470,7 @@ window.handleDeleteDrill = () => {
 
     delete currentDrills[editingDrillKey];
     saveDrillsToStorage();
-    localStorage.setItem('custom_data', JSON.stringify(userCustomDrills));
+    saveCollections();
 
     closeEditor();
     showToast("Drill Deleted");
@@ -499,7 +502,7 @@ window.handleRenameDrill = () => {
         delete currentDrills[editingDrillKey];
 
         editingDrillKey = newKey;
-        localStorage.setItem('custom_data', JSON.stringify(userCustomDrills)); 
+        saveCollections(); 
         saveDrillsToStorage(); 
         updateTitleDisplay(newKey);
         showToast("Renamed");
@@ -594,7 +597,7 @@ window.performShare = async () => {
 
     const payload = {
         name: drillName,
-        level: selectedLevel,
+        level: levelFor(editingDrillKey),
         params: tempDrillData,
         random: document.getElementById('chk-drill-random')?.checked || false
     };

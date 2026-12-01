@@ -4,11 +4,13 @@ import {
     appStats, 
     drillOrder, 
     saveDrillOrder, 
-    saveDrillsToStorage, 
+    saveDrillsToStorage,
+    saveCollections,
     selectedLevel,
     lastPlayedDrill,
     getSessionSummary 
 } from './state.js';
+import { KEYS } from './constants.js';
 import { bleState } from './bluetooth.js';
 import { showToast, formatDuration } from './utils.js'; 
 import { openEditor } from './editor.js';
@@ -46,7 +48,7 @@ window.handleCreateNewDrill = (category) => {
         random: false 
     };
 
-    localStorage.setItem('custom_data', JSON.stringify(userCustomDrills));
+    saveCollections();
     saveDrillsToStorage();
 
     renderDrillButtons();
@@ -104,7 +106,7 @@ window.handleTabDrop = (e, targetCat) => {
     userCustomDrills[sourceCat].splice(drillIndex, 1);
     delete currentDrills[key];
 
-    localStorage.setItem('custom_data', JSON.stringify(userCustomDrills));
+    saveCollections();
     saveDrillsToStorage();
 
     renderDrillButtons(); 
@@ -331,7 +333,7 @@ function handleReorder(container, category) {
                 if(item) newList.push(item);
             });
             userCustomDrills[category] = newList;
-            localStorage.setItem('custom_data', JSON.stringify(userCustomDrills));
+            saveCollections();
         }
     }
 }
@@ -377,7 +379,7 @@ export function toggleMenu() {
 
 export function setTheme(themeName) {
     document.documentElement.setAttribute('data-theme', themeName);
-    localStorage.setItem('nova_theme_pref', themeName);
+    localStorage.setItem(KEYS.theme, themeName);
     toggleMenu();
 }
 
