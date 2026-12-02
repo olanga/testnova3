@@ -1224,3 +1224,5 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 /* Text input dialog (replaces native prompt) */
 .text-modal-overlay { z-index: 260; align-items: flex-start; padding-top: max(16px, 7vh); box-sizing: border-box; }
 .text-modal-error { min-height: 1.2em; margin-top: 8px; font-size: 0.8rem; font-weight: 600; color: var(--danger); text-align: center; }
+#text-modal-input { outline: none; }
+#text-modal-input:focus { border-color: var(--primary); }
