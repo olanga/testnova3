@@ -583,7 +583,7 @@ function updateTitleDisplay(key) {
     if(isCustom) {
         if(iconEl) iconEl.style.display = 'inline-block';
         if(container) {
-            container.style.pointerEvents = 'auto';
+            container.style.pointerEvents = '';
             container.onclick = () => window.handleRenameDrill();
         }
     } else {
