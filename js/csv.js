@@ -216,11 +216,36 @@ export function exportCollectionsCsv(onlyId = null) {
 
     if (onlyId && csv === HEADER + "\n") { showToast("Nothing to share: collection is empty"); return; }
 
+    const only = onlyId ? getCollection(onlyId) : null;
+    const filename = only ? `nova_${only.name.replace(/[^a-zA-Z0-9._-]+/g, '_')}.csv` : "nova_collections.csv";
+    // Sharing a single collection opens the phone's share sheet; the full backup does so only on iPhone/iPad,
+    // where a plain download link does nothing. Everywhere else the file is simply downloaded.
+    deliverCsv(csv, filename, !!onlyId || IS_IOS);
+    closeMenu();
+}
+
+const IS_TOUCH = navigator.maxTouchPoints > 0;
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+async function deliverCsv(csv, filename, preferShare) {
+    if (preferShare && IS_TOUCH && navigator.share && navigator.canShare) {
+        try {
+            const file = new File([csv], filename, { type: 'text/csv' });
+            if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: filename });
+                return;
+            }
+        } catch (e) {
+            if (e && e.name === 'AbortError') return; // the user closed the share sheet
+            console.warn('Share failed, falling back to download', e);
+        }
+    }
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    const only = onlyId ? getCollection(onlyId) : null;
-    link.download = only ? `nova_${only.name.replace(/[^a-zA-Z0-9._-]+/g, '_')}.csv` : "nova_collections.csv";
+    link.download = filename;
+    document.body.appendChild(link);
     link.click();
-    closeMenu();
+    link.remove();
+    if (IS_IOS) showToast("If nothing happened: this browser cannot save files");
 }
