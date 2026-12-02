@@ -1231,3 +1231,14 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 #save-as-modal { align-items: flex-start; padding-top: max(16px, 7vh); box-sizing: border-box; }
 #save-as-modal .modal { max-height: calc(100vh - max(16px, 7vh) - 16px); }
 #save-name { outline: none; }
+
+/* Collection screen: action row under the top bar */
+.action-row { display: flex; gap: 10px; margin-bottom: 14px; }
+.btn-pill {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 10px; border-radius: 22px; background: transparent;
+    font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+.btn-pill-share { border: 1.5px solid var(--primary); color: var(--primary); }
+.btn-pill-delete { border: 1.5px solid var(--danger); color: var(--danger); }
+.btn-pill:active { transform: scale(0.97); }
