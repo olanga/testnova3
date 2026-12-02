@@ -1256,3 +1256,6 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 
 /* A closed dialog must never catch taps (an inline pointer-events on the editor title used to leak through) */
 .modal-overlay:not(.open), .modal-overlay:not(.open) * { pointer-events: none !important; }
+
+.app-title { display: flex; align-items: center; justify-content: center; gap: 9px; }
+.app-logo { color: var(--primary); flex-shrink: 0; }
