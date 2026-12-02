@@ -1244,3 +1244,5 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 }
 .dragging.drop-up::before { display: block; top: -7px; }
 .dragging.drop-down::before { display: block; bottom: -7px; }
+
+.screen-hint { margin: 18px 10px 6px; text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--text-light); }
