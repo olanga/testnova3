@@ -24,13 +24,12 @@
     </header>
 
     <div id="theme-menu" class="theme-menu">
-        <div class="menu-title">Drill</div>
-        <div class="theme-item" onclick="window.handleDownloadDialog()">
-            Import Drill
-        </div>
-        
-        <div class="theme-item" onclick="exportCustomDrills()">Export Drills</div>
-        <div class="theme-item" onclick="document.getElementById('csv-input').click()">Import Drills</div>
+        <div class="menu-title">Share code</div>
+        <div class="theme-item" onclick="window.handleDownloadDialog()">Import by code</div>
+
+        <div class="menu-title">Backup (CSV file)</div>
+        <div class="theme-item" onclick="document.getElementById('csv-input').click()">Import from CSV</div>
+        <div class="theme-item" onclick="exportCustomDrills()">Export to CSV</div>
         
         <div style="border-top: 1px solid var(--border); margin: 5px 0;"></div>
         <div class="menu-title">Theme</div>
@@ -75,7 +74,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.0.0-a12</div>
+        <div class="app-version">v.3.0.0-a14</div>
     </div>
 
     </div><!-- /screen-home -->
@@ -202,7 +201,7 @@
 <div id="download-modal" class="modal-overlay">
     <div class="modal" style="height:auto; min-height:300px;">
         <div class="modal-header">
-            <div class="modal-title">Import Drill</div>
+            <div class="modal-title">Import by code</div>
             <div class="modal-close" onclick="window.closeDownloadModal()">×</div>
         </div>
         <div class="modal-body" style="display:flex; flex-direction:column; gap:20px; padding-top:15px;">
@@ -228,7 +227,7 @@
         <div class="modal-body share-body">
             <div class="share-drill-name" id="share-confirm-name"></div>
             <p>This uploads the drill to the online sharing server of this web app (<b id="share-server-host">nova.varandal.de</b>) and gives you a <b>6-character code</b>.</p>
-            <p>Anyone who has the code can import the drill: <b>Menu → Import Drill</b>, then enter the code.</p>
+            <p>Anyone who has the code can import the drill: <b>Menu → Import by code</b>, then enter the code.</p>
         </div>
         <div class="modal-footer">
             <button class="btn-modal btn-save-as" onclick="window.closeShareConfirm()">Cancel</button>
@@ -246,7 +245,7 @@
         <div class="modal-body share-body">
             <div class="share-drill-name" id="share-result-name"></div>
             <div class="share-code" id="share-code">------</div>
-            <p>Others enter this code under <b>Menu → Import Drill</b>.</p>
+            <p>Others enter this code under <b>Menu → Import by code</b>.</p>
         </div>
         <div class="modal-footer">
             <button class="btn-modal btn-save-as" id="btn-share-send" onclick="window.sendShareCode()" style="display:none">Send…</button>

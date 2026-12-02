@@ -143,7 +143,7 @@ export function askText({ title, value = '', max = 40, ok = 'OK', placeholder = 
     input.value = value;
     err.textContent = '';
     modal.classList.add('open');
-    setTimeout(() => { input.focus(); input.select(); }, 50);
+    setTimeout(() => { input.focus(); const n = input.value.length; input.setSelectionRange(n, n); }, 50);
 
     return new Promise(resolve => {
         const finish = (result) => {

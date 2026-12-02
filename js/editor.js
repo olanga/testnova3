@@ -681,7 +681,7 @@ window.sendShareCode = async () => {
         await navigator.share({
             title: 'Nova drill: ' + lastSharedName,
             text: `Nova drill "${lastSharedName}", code: ${lastSharedCode}\n` +
-                  `In Nova Drill Control open Menu → Import Drill and enter the code.\n${appUrl}`
+                  `In Nova Drill Control open Menu → Import by code and enter the code.\n${appUrl}`
         });
     } catch (e) {
         // Dismissing the share sheet is not an error
