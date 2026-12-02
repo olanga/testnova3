@@ -18,18 +18,18 @@ export let runMode = "reps";
 export let appStats = { balls: 0, drills: 0, seconds: 0 };
 
 // --- NEW: Session Summary State ---
-let sessionSnapshot = { balls: 0, drills: 0 };
-let sessionStartTime = 0;
+let sessionSnapshot = { balls: 0, drills: 0, seconds: 0 };
 
 export function startSession() {
     sessionSnapshot.balls = appStats.balls;
     sessionSnapshot.drills = appStats.drills;
-    sessionStartTime = Date.now();
+    sessionSnapshot.seconds = appStats.seconds || 0;
 }
 
 export function getSessionSummary() {
-    const durationMs = sessionStartTime > 0 ? (Date.now() - sessionStartTime) : 0;
-    
+    // Training time of this session: only the time drills were really running (not the whole connection time)
+    const durationMs = Math.max(0, ((appStats.seconds || 0) - sessionSnapshot.seconds) * 1000);
+
     return {
         balls: appStats.balls - sessionSnapshot.balls,
         drills: appStats.drills - sessionSnapshot.drills,
