@@ -172,10 +172,10 @@ window.handleCSVUpload = (event) => {
     const reader = new FileReader();
     reader.onload = function(e) { 
         const success = importCollectionsCsv(e.target.result);
-        if(success) {
-            renderAll();
-            toggleMenu(); 
-        }
+        if (success) renderAll();
+        // always leave the menu closed (toggleMenu() here used to re-open it after the import had closed it)
+        const menu = document.getElementById('theme-menu');
+        if (menu) menu.classList.remove('open');
     };
     reader.readAsText(file);
     event.target.value = '';
