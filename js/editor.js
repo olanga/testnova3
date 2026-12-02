@@ -708,13 +708,26 @@ window.sendShareCode = async () => {
     }
 };
 
-// Tapping the free space around the editor window closes it, like the X.
+// Tapping the free space around a dialog closes it, like its X / Cancel button.
 // Only a tap that starts AND ends on the backdrop counts, so dragging a slider past the edge does not close it.
-let backdropPressed = false;
+// Not included on purpose: the name dialogs (typed text would be lost) and the running-drill screens.
+const BACKDROP_CLOSE = {
+    'editor-modal': () => closeEditor(),
+    'download-modal': () => window.closeDownloadModal(),
+    'share-confirm-modal': () => window.closeShareConfirm(),
+    'share-result-modal': () => window.closeShareResult(),
+    'delete-collection-modal': () => window.closeDeleteCollection(),
+    'delete-drill-modal': () => window.closeDeleteDrill(),
+    'about-modal': () => window.closeAboutModal(),
+    'summary-modal': () => window.closeSummaryModal()
+};
+let backdropPressed = null;
 document.addEventListener('pointerdown', (e) => {
-    backdropPressed = e.target && e.target.id === 'editor-modal';
+    const id = e.target && e.target.id;
+    backdropPressed = (id && BACKDROP_CLOSE[id] && e.target.classList.contains('open')) ? id : null;
 });
 document.addEventListener('click', (e) => {
-    if (backdropPressed && e.target && e.target.id === 'editor-modal') closeEditor();
-    backdropPressed = false;
+    const id = e.target && e.target.id;
+    if (backdropPressed && id === backdropPressed) BACKDROP_CLOSE[id]();
+    backdropPressed = null;
 });
