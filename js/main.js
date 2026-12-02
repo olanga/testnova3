@@ -166,6 +166,14 @@ window.factoryReset = factoryReset;
 window.exportCustomDrills = () => exportCollectionsCsv();
 window.handleShareCollection = () => { if (currentCollectionId) exportCollectionsCsv(currentCollectionId); };
 
+// Close the menu first, then open the file picker: on phones the page is paused while the picker is open,
+// so closing the menu only after the import left it visible.
+window.handleImportCsvClick = () => {
+    const menu = document.getElementById('theme-menu');
+    if (menu) menu.classList.remove('open');
+    document.getElementById('csv-input').click();
+};
+
 window.handleCSVUpload = (event) => {
     const file = event.target.files[0];
     if (!file) return;
