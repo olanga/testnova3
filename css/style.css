@@ -1235,3 +1235,12 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .topbar-title { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .topbar-title h1 { flex: 0 1 auto; min-width: 0; }
 .topbar h1.editable { cursor: pointer; }
+
+/* Reordering: the dragged row stays in the list; a line shows where it will land */
+.collection-row.dragging, .btn-drill.dragging { position: relative; opacity: 0.55; }
+.collection-row.dragging::before, .btn-drill.dragging::before {
+    content: ''; position: absolute; left: 10px; right: 10px; height: 3px; border-radius: 2px;
+    background: var(--primary); display: none;
+}
+.dragging.drop-up::before { display: block; top: -7px; }
+.dragging.drop-down::before { display: block; bottom: -7px; }

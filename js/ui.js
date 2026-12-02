@@ -16,6 +16,7 @@ import {
     lastPlayedDrill,
     getSessionSummary 
 } from './state.js';
+import { startDrag, endDrag, dragOverItem } from './reorder.js';
 import { KEYS } from './constants.js';
 import { bleState } from './bluetooth.js';
 import { showToast, formatDuration, askText } from './utils.js'; 
@@ -131,30 +132,17 @@ function createButton(container, key, label, allowSort, category) {
         grip.addEventListener('mouseleave', disableDrag);
         grip.addEventListener('touchend', disableDrag);
 
-        btn.addEventListener('dragstart', (e) => {
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', key); 
-            btn.classList.add('dragging');
-        });
+        btn.addEventListener('dragstart', (e) => startDrag(e, btn, key));
 
         btn.addEventListener('dragend', () => {
-            btn.classList.remove('dragging');
+            endDrag(btn);
             btn.draggable = false; 
             handleReorder(container, category);
         });
         
         btn.addEventListener('dragover', (e) => {
             e.preventDefault(); 
-            const draggingItem = container.querySelector('.dragging');
-            if (draggingItem && draggingItem !== btn) {
-                const box = btn.getBoundingClientRect();
-                const offset = e.clientY - box.top - (box.height / 2);
-                if (offset < 0) {
-                    container.insertBefore(draggingItem, btn);
-                } else {
-                    container.insertBefore(draggingItem, btn.nextSibling);
-                }
-            }
+            dragOverItem(e, container, container.querySelector('.dragging'), btn);
         });
 
         grip.onclick = (e) => e.stopPropagation();

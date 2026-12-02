@@ -1,4 +1,5 @@
 // Home screen (list of collections) and collection screen (settings + drills of one collection).
+import { startDrag, endDrag, dragOverItem } from './reorder.js';
 import {
     collections, currentCollectionId, setCurrentCollectionId, getCollection, collectionDrills,
     getCollectionSettings, saveCollectionSettings, setLevel, setMode, createCollection,
@@ -63,24 +64,15 @@ export function renderHome() {
         grip.addEventListener('touchend', disableDrag);
         grip.onclick = (e) => e.stopPropagation();
 
-        row.addEventListener('dragstart', (e) => {
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/plain', col.id);
-            row.classList.add('dragging');
-        });
+        row.addEventListener('dragstart', (e) => startDrag(e, row, col.id));
         row.addEventListener('dragend', () => {
-            row.classList.remove('dragging');
+            endDrag(row);
             row.draggable = false;
             reorderCollections([...list.querySelectorAll('.collection-row')].map(r => r.dataset.id));
         });
         row.addEventListener('dragover', (e) => {
             e.preventDefault();
-            const dragging = list.querySelector('.dragging');
-            if (dragging && dragging !== row) {
-                const box = row.getBoundingClientRect();
-                if (e.clientY - box.top - box.height / 2 < 0) list.insertBefore(dragging, row);
-                else list.insertBefore(dragging, row.nextSibling);
-            }
+            dragOverItem(e, list, list.querySelector('.dragging'), row);
         });
         row.dataset.id = col.id;
         if (col.type === 'user') makeSwipeable(row, () => askDeleteCollection(col.id));
