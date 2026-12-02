@@ -610,6 +610,7 @@ input[type="number"]:disabled { opacity: 0.5; cursor: not-allowed; color: var(--
     width: 95%; 
     max-width: 400px; 
     max-height: 90vh; 
+    max-height: 90dvh; /* dynamic viewport: on phones 90vh can be taller than the visible screen */
     border-radius: 25px; 
     padding: 20px; 
     box-shadow: 0 20px 50px rgba(0,0,0,0.4); 
@@ -1246,3 +1247,9 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .dragging.drop-down::before { display: block; bottom: -7px; }
 
 .screen-hint { margin: 18px 10px 6px; text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--text-light); }
+
+/* Drill editor with many balls: keep clear space above and below the window */
+#editor-modal { padding: 16px 0; box-sizing: border-box; }
+/* max-height counts the content only: subtract the padding (24 + 20) as well */
+#editor-modal .modal { max-height: calc(100vh - 32px - 44px); max-height: calc(100dvh - 32px - 44px); padding-top: 24px; }
+#save-as-modal .modal { max-height: calc(100dvh - max(16px, 7vh) - 16px - 40px); }
