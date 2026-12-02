@@ -282,7 +282,7 @@ window.performDownload = async () => {
         window.closeDownloadModal();
 
         showToast("Imported to Imported drills");
-        toggleMenu(); // Close main menu if it was open behind modal
+        // (the menu is already closed when the dialog opens; toggleMenu() here used to re-open it)
 
     } catch (e) {
         console.error(e);
