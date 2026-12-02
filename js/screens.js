@@ -130,9 +130,8 @@ export function openCollection(id, push = true) {
     $('collection-title').textContent = col.name;
     $('collection-tag').classList.toggle('hidden', col.type !== 'nova');
     $('grp-difficulty').style.display = col.type === 'nova' ? 'flex' : 'none';
-    // Only own collections can be renamed or deleted
+    // Only own collections can be renamed (delete: swipe on the home screen)
     $('btn-rename-collection').classList.toggle('hidden', col.type !== 'user');
-    $('btn-delete-collection').classList.toggle('hidden', col.type !== 'user');
 
     const s = getCollectionSettings(id);
     setMode(s.mode);
