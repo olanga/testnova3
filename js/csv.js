@@ -176,7 +176,9 @@ export function importCollectionsCsv(csvText) {
     }
 }
 
-export function exportCollectionsCsv() {
+// Export all collections (no argument) or just one collection (its id)
+export function exportCollectionsCsv(onlyId = null) {
+    if (typeof onlyId !== 'string') onlyId = null;
     let csv = HEADER + "\n";
 
     const append = (setLabel, name, steps, random) => {
@@ -192,7 +194,8 @@ export function exportCollectionsCsv() {
     };
     const safe = (t) => String(t).replace(/;/g, ',');
 
-    collections.forEach(col => {
+    const list = onlyId ? collections.filter(c => c.id === onlyId) : collections;
+    list.forEach(col => {
         if (col.type === 'nova') {
             const label = col.id.charAt(0).toUpperCase() + col.id.slice(1);
             collectionDrills(col.id).forEach(({ key }) => {
@@ -211,10 +214,13 @@ export function exportCollectionsCsv() {
         }
     });
 
+    if (onlyId && csv === HEADER + "\n") { showToast("Nothing to share: collection is empty"); return; }
+
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = "nova_collections.csv";
+    const only = onlyId ? getCollection(onlyId) : null;
+    link.download = only ? `nova_${only.name.replace(/[^a-zA-Z0-9._-]+/g, '_')}.csv` : "nova_collections.csv";
     link.click();
     closeMenu();
 }

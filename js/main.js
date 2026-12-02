@@ -7,6 +7,7 @@ import {
     resetToDefault, 
     factoryReset,
     appStats,
+    currentCollectionId,
     userCustomDrills,
     currentDrills,
     saveDrillsToStorage,
@@ -162,7 +163,8 @@ window.resetStats = resetStats;
 window.saveAsDefault = saveAsDefault;
 window.resetToDefault = resetToDefault;
 window.factoryReset = factoryReset;
-window.exportCustomDrills = exportCollectionsCsv;
+window.exportCustomDrills = () => exportCollectionsCsv();
+window.handleShareCollection = () => { if (currentCollectionId) exportCollectionsCsv(currentCollectionId); };
 
 window.handleCSVUpload = (event) => {
     const file = event.target.files[0];
