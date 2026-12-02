@@ -436,6 +436,21 @@ function renderSaveAsList() {
     }
 }
 
+// Suggested name for "Save As": the current drill name plus a free number ("Spin Loop" -> "Spin Loop 1")
+function suggestCopyName() {
+    const el = document.getElementById('editor-drill-name');
+    let base = (el ? el.textContent : '').replace(/[^a-zA-Z0-9.\-#\[\]><\+\)\( ]/g, '').trim().replace(/ \d+$/, '');
+    if (!base) base = 'New Drill';
+    const used = new Set();
+    Object.values(userCustomDrills).forEach(list => list.forEach(d => used.add(d.name.toLowerCase())));
+    for (let i = 1; i < 1000; i++) {
+        const suffix = ` ${i}`;
+        const name = base.slice(0, 40 - suffix.length).trim() + suffix;
+        if (!used.has(name.toLowerCase())) return name;
+    }
+    return base.slice(0, 40);
+}
+
 window.handleSaveAsDrill = () => {
     // Default target: the collection you are in, otherwise the first one with room
     const open = getCollection(currentCollectionId);
@@ -444,11 +459,16 @@ window.handleSaveAsDrill = () => {
     selectedSaveCat = hasRoom(open) ? open.id : (fallback ? fallback.id : null);
 
     const nameInput = document.getElementById('save-name');
-    if (nameInput) nameInput.value = '';
+    if (nameInput) nameInput.value = suggestCopyName();
     renderSaveAsList();
 
     document.getElementById('save-as-modal').classList.add('open');
-    setTimeout(() => { if(nameInput) nameInput.focus(); }, 100);
+    setTimeout(() => {
+        if (!nameInput) return;
+        nameInput.focus();
+        const n = nameInput.value.length;
+        nameInput.setSelectionRange(n, n);
+    }, 100);
 };
 
 window.closeSaveAsModal = () => {

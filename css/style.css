@@ -1226,3 +1226,8 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .text-modal-error { min-height: 1.2em; margin-top: 8px; font-size: 0.8rem; font-weight: 600; color: var(--danger); text-align: center; }
 #text-modal-input { outline: none; }
 #text-modal-input:focus { border-color: var(--primary); }
+
+/* Save As dialog sits near the top so the keyboard does not cover the buttons */
+#save-as-modal { align-items: flex-start; padding-top: max(16px, 7vh); box-sizing: border-box; }
+#save-as-modal .modal { max-height: calc(100vh - max(16px, 7vh) - 16px); }
+#save-name { outline: none; }
