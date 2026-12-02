@@ -128,6 +128,7 @@ export function openCollection(id, push = true) {
     setCurrentCollectionId(id);
 
     $('collection-title').textContent = col.name;
+    $('collection-title').classList.toggle('editable', col.type === 'user');
     $('collection-tag').classList.toggle('hidden', col.type !== 'nova');
     $('grp-difficulty').style.display = col.type === 'nova' ? 'flex' : 'none';
     // Only own collections can be renamed (delete: swipe on the home screen)

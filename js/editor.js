@@ -707,3 +707,14 @@ window.sendShareCode = async () => {
         // Dismissing the share sheet is not an error
     }
 };
+
+// Tapping the free space around the editor window closes it, like the X.
+// Only a tap that starts AND ends on the backdrop counts, so dragging a slider past the edge does not close it.
+let backdropPressed = false;
+document.addEventListener('pointerdown', (e) => {
+    backdropPressed = e.target && e.target.id === 'editor-modal';
+});
+document.addEventListener('click', (e) => {
+    if (backdropPressed && e.target && e.target.id === 'editor-modal') closeEditor();
+    backdropPressed = false;
+});

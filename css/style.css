@@ -1234,3 +1234,4 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 
 .topbar-title { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .topbar-title h1 { flex: 0 1 auto; min-width: 0; }
+.topbar h1.editable { cursor: pointer; }
