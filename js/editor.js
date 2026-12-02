@@ -1,7 +1,7 @@
-import { currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, findUserDrill, makeDrillKey, createCollection } from './state.js';
+import { currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, findUserDrill, makeDrillKey, createCollection, validateCollectionName, COLLECTION_NAME_MAX } from './state.js';
 import { SPIN_LIMITS, RPM_MIN, RPM_MAX, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION } from './constants.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
-import { showToast, clamp, toggleBodyScroll } from './utils.js';
+import { showToast, clamp, toggleBodyScroll, askText } from './utils.js';
 import { uploadDrill, SHARE_SERVER_HOST } from './cloud.js';
 import { startTestRun } from './runner.js';
 
@@ -424,8 +424,8 @@ function renderSaveAsList() {
         const add = document.createElement('div');
         add.className = 'pick-row pick-new';
         add.textContent = '+ New collection…';
-        add.onclick = () => {
-            const name = prompt("Name of the new collection:");
+        add.onclick = async () => {
+            const name = await askText({ title: 'New collection', max: COLLECTION_NAME_MAX, ok: 'Create', validate: (t) => validateCollectionName(t) });
             if (name === null) return;
             const res = createCollection(name);
             if (res.error) { showToast(res.error); return; }
@@ -511,15 +511,17 @@ window.handleDeleteDrill = () => {
     document.dispatchEvent(new CustomEvent('drills-updated'));
 };
 
-window.handleRenameDrill = () => {
+window.handleRenameDrill = async () => {
     if (!editingDrillKey || !editingDrillKey.startsWith('cust_')) return;
     
     const nameEl = document.getElementById('editor-drill-name');
     const currentName = nameEl ? nameEl.textContent : "New Drill";
     
-    const newName = prompt("Rename Drill:", currentName);
+    const newName = await askText({
+        title: 'Rename drill', value: currentName, max: 40, ok: 'Rename',
+        validate: (t) => !t ? 'Enter a name' : (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(t) ? 'Invalid characters' : null)
+    });
     if (!newName || newName === currentName) return;
-    if (newName.length > 40) { showToast("Name too long"); return; }
 
     const newKey = makeDrillKey(newName);
     const owner = findUserDrill(editingDrillKey);

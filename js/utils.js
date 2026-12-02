@@ -125,3 +125,46 @@ export function formatDuration(ms) {
     
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
+
+// In-page text dialog (replacement for prompt()). Resolves with the entered text, or null if cancelled.
+// validate(text) may return an error string to keep the dialog open and show the message inline.
+// Closing blurs the input explicitly so the on-screen keyboard disappears on mobile.
+export function askText({ title, value = '', max = 40, ok = 'OK', placeholder = '', validate = null }) {
+    const modal = document.getElementById('text-modal');
+    const input = document.getElementById('text-modal-input');
+    const err = document.getElementById('text-modal-error');
+    const okBtn = document.getElementById('text-modal-ok');
+    const cancelBtn = document.getElementById('text-modal-cancel');
+    const xBtn = document.getElementById('text-modal-x');
+    document.getElementById('text-modal-title').textContent = title;
+    okBtn.textContent = ok;
+    input.maxLength = max;
+    input.placeholder = placeholder;
+    input.value = value;
+    err.textContent = '';
+    modal.classList.add('open');
+    setTimeout(() => { input.focus(); input.select(); }, 50);
+
+    return new Promise(resolve => {
+        const finish = (result) => {
+            input.blur();
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            modal.classList.remove('open');
+            okBtn.onclick = cancelBtn.onclick = xBtn.onclick = input.onkeydown = input.oninput = null;
+            resolve(result);
+        };
+        const submit = () => {
+            const text = input.value.trim();
+            const msg = validate ? validate(text) : null;
+            if (msg) { err.textContent = msg; return; }
+            finish(text);
+        };
+        okBtn.onclick = submit;
+        cancelBtn.onclick = xBtn.onclick = () => finish(null);
+        input.oninput = () => { err.textContent = ''; };
+        input.onkeydown = (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); submit(); }
+            else if (e.key === 'Escape') finish(null);
+        };
+    });
+}

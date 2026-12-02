@@ -2,12 +2,12 @@
 import {
     collections, currentCollectionId, setCurrentCollectionId, getCollection, collectionDrills,
     getCollectionSettings, saveCollectionSettings, setLevel, setMode, createCollection,
-    renameCollection, deleteCollection, reorderCollections
+    renameCollection, deleteCollection, reorderCollections, validateCollectionName, COLLECTION_NAME_MAX
 } from './state.js';
 import { MAX_COLLECTIONS } from './constants.js';
 import { renderDrillButtons, updateDrillButtonStates } from './ui.js';
 import { isRunActive } from './runner.js';
-import { showToast } from './utils.js';
+import { showToast, askText } from './utils.js';
 import { makeSwipeable } from './swipe.js';
 
 const $ = (id) => document.getElementById(id);
@@ -93,12 +93,12 @@ export function renderHome() {
     if (counter) counter.textContent = `${collections.length} of ${MAX_COLLECTIONS}`;
 }
 
-window.handleNewCollection = () => {
+window.handleNewCollection = async () => {
     if (collections.length >= MAX_COLLECTIONS) {
         showToast(`Maximum ${MAX_COLLECTIONS} collections reached`);
         return;
     }
-    const name = prompt("Name of the new collection:");
+    const name = await askText({ title: 'New collection', max: COLLECTION_NAME_MAX, ok: 'Create', validate: (t) => validateCollectionName(t) });
     if (name === null) return;
     const res = createCollection(name);
     if (res.error) { showToast(res.error); return; }
@@ -149,11 +149,11 @@ export function openCollection(id, push = true) {
     if (push && !alreadyThere) history.pushState({ collection: id }, '');
 }
 
-window.handleRenameCollection = () => {
+window.handleRenameCollection = async () => {
     const col = getCollection(currentCollectionId);
     if (!col || col.type !== 'user') return;
-    const name = prompt("Rename collection:", col.name);
-    if (name === null || name.trim() === col.name) return;
+    const name = await askText({ title: 'Rename collection', value: col.name, max: COLLECTION_NAME_MAX, ok: 'Rename', validate: (t) => validateCollectionName(t, col.id) });
+    if (name === null || name === col.name) return;
     const res = renameCollection(col.id, name);
     if (res.error) { showToast(res.error); return; }
     $('collection-title').textContent = res.collection.name;

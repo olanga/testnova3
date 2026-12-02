@@ -18,12 +18,12 @@ import {
 } from './state.js';
 import { KEYS } from './constants.js';
 import { bleState } from './bluetooth.js';
-import { showToast, formatDuration } from './utils.js'; 
+import { showToast, formatDuration, askText } from './utils.js'; 
 import { openEditor } from './editor.js';
 import { makeSwipeable } from './swipe.js';
 
 // --- Create a new drill in a collection ---
-window.handleCreateNewDrill = (collectionId) => {
+window.handleCreateNewDrill = async (collectionId) => {
     const list = userCustomDrills[collectionId];
     if (!list) return;
     if (list.length >= 100) {
@@ -31,18 +31,11 @@ window.handleCreateNewDrill = (collectionId) => {
         return;
     }
 
-    const newName = prompt("Enter Name for New Drill:");
+    const newName = await askText({
+        title: 'New drill', max: 25, ok: 'Create',
+        validate: (t) => !t ? 'Enter a name' : (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(t) ? 'Invalid characters' : null)
+    });
     if (!newName) return;
-
-    if (newName.length > 25) { 
-        showToast("Name too long (Max 25)"); 
-        return; 
-    }
-    
-    if (!/^[a-zA-Z0-9.\-#\[\]><\+\)\( ]+$/.test(newName)) { 
-        showToast("Invalid characters"); 
-        return; 
-    }
 
     const newKey = makeDrillKey(newName);
 
