@@ -33,12 +33,13 @@
 
     <!-- Only visible while connected: numbers of the current session -->
     <div id="session-card" class="session-card" hidden>
-        <div class="session-title"><span class="session-dot"></span>This session</div>
+        <div class="session-title"><span class="session-dot"></span>This session<span class="session-goal" id="ses-goal"></span></div>
         <div class="session-tiles">
             <div class="session-tile"><div class="session-val" id="ses-balls">0</div><div class="session-lbl">Balls</div></div>
             <div class="session-tile"><div class="session-val" id="ses-drills">0</div><div class="session-lbl">Drills</div></div>
-            <div class="session-tile"><div class="session-val" id="ses-time">0:00</div><div class="session-lbl">Training</div></div>
+            <div class="session-tile session-tile-time"><div class="session-val" id="ses-time">0:00</div><div class="session-lbl">Training</div></div>
         </div>
+        <div class="session-bar"><div id="ses-bar"></div></div>
     </div>
 
     <div class="section-row">
@@ -54,7 +55,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.0.0-a40</div>
+        <div class="app-version">v.3.0.0-a41</div>
     </div>
 
     </div><!-- /screen-home -->
@@ -143,6 +144,13 @@
                     <button onclick="window.stepCountdown(-1)" aria-label="Less">−</button>
                     <b id="countdown-value">5</b>
                     <button onclick="window.stepCountdown(1)" aria-label="More">+</button>
+                </div>
+            </div>
+            <div class="set-item"><div>Session goal<div class="set-sub">Signal tone when reached</div></div>
+                <div class="stepper">
+                    <button onclick="window.stepGoal(-1)" aria-label="Less">−</button>
+                    <b id="goal-value" style="min-width:4.2em">Off</b>
+                    <button onclick="window.stepGoal(1)" aria-label="More">+</button>
                 </div>
             </div>
             <div class="set-item" onclick="window.toggleDebugLog()">Debug log <span class="switch" id="switch-debug"></span></div>

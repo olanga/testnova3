@@ -113,6 +113,7 @@ export const KEYS = {
     stats: 'nova3_stats',
     theme: 'nova3_theme',
     countdown: 'nova3_countdown',
+    goal: 'nova3_goal',
     lastPlayed: 'nova3_last_played',
     migrated: 'nova3_migrated'
 };

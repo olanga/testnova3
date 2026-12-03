@@ -1309,3 +1309,14 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .session-tile { flex: 1; min-width: 0; background: var(--surface); border-radius: 14px; padding: 10px 6px; text-align: center; }
 .session-val { font-size: 1.25rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .session-lbl { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-light); margin-top: 2px; }
+
+/* --- Session goal --- */
+.set-sub { font-size: 0.75rem; font-weight: 400; color: var(--text-light); margin-top: 2px; }
+.session-goal { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.session-card:not(.has-goal) .session-goal, .session-card:not(.has-goal) .session-bar { display: none; }
+.session-bar { height: 6px; border-radius: 3px; background: var(--surface); margin: 12px 2px 0; overflow: hidden; }
+.session-bar > div { height: 100%; width: 0; border-radius: 3px; background: #00b894; transition: width 0.6s linear; }
+.session-card.goal-reached .session-goal { color: #00775f; font-weight: 700; }
+.session-card.goal-reached .session-tile-time { background: #00b894; }
+.session-card.goal-reached .session-tile-time .session-val { color: #ffffff; }
+.session-card.goal-reached .session-tile-time .session-lbl { color: rgba(255,255,255,0.85); }

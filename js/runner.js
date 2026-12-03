@@ -65,6 +65,11 @@ function startActiveClock() {
     if (!isTestMode && !activeSince) activeSince = Date.now();
 }
 
+// Seconds the drill has been running since the clock was last started (0 when nothing runs)
+export function currentActiveSeconds() {
+    return activeSince ? (Date.now() - activeSince) / 1000 : 0;
+}
+
 function stopActiveClock() {
     if (!activeSince) return;
     const seconds = (Date.now() - activeSince) / 1000;

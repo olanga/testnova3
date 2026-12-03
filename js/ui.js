@@ -14,12 +14,14 @@ import {
     saveCollections,
     selectedLevel,
     lastPlayedDrill,
-    getSessionSummary 
+    getSessionSummary,
+    goalMinutes
 } from './state.js';
+import { currentActiveSeconds } from './runner.js';
 import { startDrag, endDrag, dragOverItem } from './reorder.js';
 import { KEYS } from './constants.js';
 import { bleState } from './bluetooth.js';
-import { showToast, formatDuration, askText } from './utils.js'; 
+import { showToast, formatDuration, askText, playGoalChime } from './utils.js'; 
 import { openEditor } from './editor.js';
 import { makeSwipeable } from './swipe.js';
 
@@ -307,17 +309,50 @@ function formatTrainingTime(totalSeconds) {
 }
 
 // "This session" card below the Connect button (only while connected)
+let sessionTicker = null;   // refreshes the card every second while connected (live training time)
+let wasConnected = false;
+let goalSignalled = false;  // the goal tone was already played in this session
+
 export function updateSessionCard() {
     const card = document.getElementById('session-card');
     if (!card) return;
-    card.hidden = !bleState.isConnected;
+    const connected = bleState.isConnected;
+    card.hidden = !connected;
     const settingsCard = document.querySelector('#screen-home .settings-card');
-    if (settingsCard) settingsCard.style.marginBottom = bleState.isConnected ? '12px' : '';
-    if (!bleState.isConnected) return;
+    if (settingsCard) settingsCard.style.marginBottom = connected ? '12px' : '';
+
+    if (connected && !wasConnected) {
+        goalSignalled = false;
+        if (!sessionTicker) sessionTicker = setInterval(updateSessionCard, 1000);
+    } else if (!connected && sessionTicker) {
+        clearInterval(sessionTicker);
+        sessionTicker = null;
+    }
+    wasConnected = connected;
+    if (!connected) return;
+
     const s = getSessionSummary();
+    // Training time of the session = finished drills + the drill that is running right now
+    const seconds = s.duration / 1000 + currentActiveSeconds();
+    const goal = goalMinutes * 60;
+    const reached = goal > 0 && seconds >= goal;
+
     document.getElementById('ses-balls').textContent = s.balls.toLocaleString();
     document.getElementById('ses-drills').textContent = s.drills.toLocaleString();
-    document.getElementById('ses-time').textContent = formatDuration(s.duration);
+    document.getElementById('ses-time').textContent = formatDuration(seconds * 1000);
+
+    card.classList.toggle('has-goal', goal > 0);
+    card.classList.toggle('goal-reached', reached);
+    document.getElementById('ses-goal').textContent = reached ? 'Goal reached \u2713' : `Goal ${formatDuration(goal * 1000)}`;
+    document.getElementById('ses-bar').style.width = (goal > 0 ? Math.min(100, seconds / goal * 100) : 0) + '%';
+
+    if (reached && !goalSignalled) {
+        goalSignalled = true;
+        playGoalChime();
+        showToast('Session goal reached');
+    } else if (!reached) {
+        goalSignalled = false;
+    }
 }
 
 export function updateStatsUI() {

@@ -69,6 +69,23 @@ export function setCountdownSeconds(val) {
 }
 // ------------------------------------------
 
+// --- Session training goal in minutes (0 = no goal) ---
+export const GOAL_STEPS = [0, 5, 10, 15, 20, 30, 45, 60];
+
+export let goalMinutes = (() => {
+    const v = parseInt(localStorage.getItem(KEYS.goal), 10);
+    return GOAL_STEPS.includes(v) ? v : 0;
+})();
+
+// delta = -1 / +1: previous / next value of GOAL_STEPS
+export function stepGoalMinutes(delta) {
+    const i = GOAL_STEPS.indexOf(goalMinutes);
+    goalMinutes = GOAL_STEPS[Math.max(0, Math.min(GOAL_STEPS.length - 1, i + delta))];
+    localStorage.setItem(KEYS.goal, goalMinutes);
+    return goalMinutes;
+}
+// ------------------------------------------
+
 export function initData() {
     const savedTheme = localStorage.getItem(KEYS.theme);
     if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);

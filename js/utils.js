@@ -168,3 +168,40 @@ export function askText({ title, value = '', max = 40, ok = 'OK', placeholder = 
         };
     });
 }
+
+// --- Signal tone (Web Audio, no sound file needed) ---
+// Browsers only allow sound after a tap on the page, so the audio context is unlocked by the first touch.
+let audioCtx = null;
+
+export function unlockAudio() {
+    try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { /* no sound available */ }
+}
+
+// Rising four-note chime followed by a short chord (about 1.8 s)
+export function playGoalChime() {
+    try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const t0 = audioCtx.currentTime + 0.05;
+        const note = (freq, start, dur, vol) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.0001, t0 + start);
+            gain.gain.exponentialRampToValueAtTime(vol, t0 + start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + start + dur);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(t0 + start);
+            osc.stop(t0 + start + dur + 0.05);
+        };
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(f, i * 0.2, 0.45, 0.35));
+        [783.99, 1046.5, 1318.5].forEach(f => note(f, 0.85, 0.95, 0.28));
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
+    } catch (e) { /* sound is optional */ }
+}

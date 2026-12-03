@@ -15,7 +15,9 @@ import {
     makeDrillKey,
     selectedLevel,
     countdownSeconds,
-    setCountdownSeconds
+    setCountdownSeconds,
+    goalMinutes,
+    stepGoalMinutes
 } from './state.js';
 
 import { 
@@ -40,7 +42,7 @@ import {
     showSessionSummary 
 } from './ui.js';
 
-import { showToast } from './utils.js';
+import { showToast, unlockAudio } from './utils.js';
 import { initScreens, renderAll, chooseLevel, chooseMode, commitRunInputs } from './screens.js';
 
 import { 
@@ -62,6 +64,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initScreens();
     updateStatsUI();
     setupEventListeners();
+    showGoalValue();
+    // The signal tone needs one tap on the page before the browser allows sound
+    ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
     console.log("Nova Drill Control: Modules Loaded");
 });
 
@@ -127,6 +132,16 @@ window.toggleDebugLog = () => {
 window.stepCountdown = (delta) => {
     const v = setCountdownSeconds((countdownSeconds || 0) + delta);
     document.getElementById('countdown-value').textContent = v;
+};
+
+// Session training goal (0 = off): the signal tone plays when it is reached
+export function showGoalValue() {
+    document.getElementById('goal-value').textContent = goalMinutes === 0 ? 'Off' : `${goalMinutes} min`;
+}
+window.stepGoal = (delta) => {
+    stepGoalMinutes(delta);
+    showGoalValue();
+    updateSessionCard();
 };
 window.setTheme = setTheme;
 
