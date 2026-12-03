@@ -136,7 +136,9 @@ window.setMode = (mode) => chooseMode(mode);
 window.resetStats = resetStats;
 window.saveAsDefault = saveAsDefault;
 window.resetToDefault = resetToDefault;
-window.factoryReset = factoryReset;
+window.factoryReset = () => document.getElementById('factory-reset-modal').classList.add('open');
+window.closeFactoryReset = () => document.getElementById('factory-reset-modal').classList.remove('open');
+window.performFactoryReset = () => { window.closeFactoryReset(); factoryReset(); };
 window.exportCustomDrills = () => exportCollectionsCsv();
 window.handleShareCollection = () => { if (currentCollectionId) exportCollectionsCsv(currentCollectionId); };
 

@@ -281,13 +281,12 @@ export function resetToDefault() {
     }
 }
 export function factoryReset() {
-    if(confirm("WARNING: Delete ALL saved data and return to original factory state?")) {
-        // Only v3 data is removed (v2 keys on the same origin are not ours to touch).
-        // The 'migrated' flag stays so v2 data is not imported again.
-        Object.keys(localStorage).filter(k => k.startsWith('nova3_') && k !== KEYS.migrated)
-            .forEach(k => localStorage.removeItem(k));
-        location.reload();
-    }
+    // The warning dialog is shown before this is called (window.factoryReset in main.js).
+    // Only v3 data is removed (v2 keys on the same origin are not ours to touch).
+    // The 'migrated' flag stays so v2 data is not imported again.
+    Object.keys(localStorage).filter(k => k.startsWith('nova3_') && k !== KEYS.migrated)
+        .forEach(k => localStorage.removeItem(k));
+    location.reload();
 }
 export function resetStats() {
     if(confirm("Reset stats?")) {

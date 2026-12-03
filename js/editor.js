@@ -733,6 +733,7 @@ const BACKDROP_CLOSE = {
     'share-result-modal': () => window.closeShareResult(),
     'delete-collection-modal': () => window.closeDeleteCollection(),
     'delete-drill-modal': () => window.closeDeleteDrill(),
+    'factory-reset-modal': () => window.closeFactoryReset(),
     'about-modal': () => window.closeAboutModal(),
     'summary-modal': () => window.closeSummaryModal()
 };

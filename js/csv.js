@@ -211,9 +211,9 @@ export function exportCollectionsCsv(onlyId = null) {
 
     const only = onlyId ? getCollection(onlyId) : null;
     const filename = only ? `nova_${only.name.replace(/[^a-zA-Z0-9._-]+/g, '_')}.csv` : "nova_collections.csv";
-    // Sharing a single collection opens the phone's share sheet; the full backup does so only on iPhone/iPad,
-    // where a plain download link does nothing. Everywhere else the file is simply downloaded.
-    deliverCsv(csv, filename, !!onlyId || IS_IOS);
+    // On phones/tablets both a single collection and the full backup open the share sheet (save to Files,
+    // send by mail, messenger...). On a computer the file is simply downloaded.
+    deliverCsv(csv, filename, true);
 }
 
 const IS_TOUCH = navigator.maxTouchPoints > 0;
