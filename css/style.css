@@ -1299,3 +1299,13 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 
 /* Connect button while the connection is being set up */
 .btn-connect.connecting { opacity: 0.7; pointer-events: none; }
+
+/* --- "This session" card (home, only while connected) --- */
+.session-card { background: var(--card-bg); border-radius: 20px; padding: 12px 15px 15px; margin-bottom: 20px; transition: background-color var(--trans-speed); }
+.session-card[hidden] { display: none; }
+.session-title { display: flex; align-items: center; gap: 7px; margin: 0 2px 10px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-light); }
+.session-dot { width: 8px; height: 8px; border-radius: 50%; background: #00b894; }
+.session-tiles { display: flex; gap: 10px; }
+.session-tile { flex: 1; min-width: 0; background: var(--surface); border-radius: 14px; padding: 10px 6px; text-align: center; }
+.session-val { font-size: 1.25rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.session-lbl { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-light); margin-top: 2px; }

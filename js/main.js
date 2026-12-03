@@ -36,6 +36,7 @@ import {
     updateDrillButtonStates, 
     setTheme, 
     updateStatsUI,
+    updateSessionCard,
     showSessionSummary 
 } from './ui.js';
 
@@ -102,6 +103,7 @@ function setupEventListeners() {
 
     document.addEventListener('connection-changed', () => {
         updateDrillButtonStates();
+        updateSessionCard();
         const editorModal = document.getElementById('editor-modal');
         if(editorModal && editorModal.classList.contains('open')) {
             const testBtns = document.querySelectorAll('.btn-act-test');

@@ -31,6 +31,16 @@
         <button id="btn-connect" class="btn-connect" style="margin-bottom:0;">Connect to Nova S Pro</button>
     </div>
 
+    <!-- Only visible while connected: numbers of the current session -->
+    <div id="session-card" class="session-card" hidden>
+        <div class="session-title"><span class="session-dot"></span>This session</div>
+        <div class="session-tiles">
+            <div class="session-tile"><div class="session-val" id="ses-balls">0</div><div class="session-lbl">Balls</div></div>
+            <div class="session-tile"><div class="session-val" id="ses-drills">0</div><div class="session-lbl">Drills</div></div>
+            <div class="session-tile"><div class="session-val" id="ses-time">0:00</div><div class="session-lbl">Training</div></div>
+        </div>
+    </div>
+
     <div class="section-row">
         <div class="section-label">Drill collections</div>
         <div class="section-count" id="collection-count"></div>
@@ -44,7 +54,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.0.0-a37</div>
+        <div class="app-version">v.3.0.0-a38</div>
     </div>
 
     </div><!-- /screen-home -->

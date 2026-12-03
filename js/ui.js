@@ -306,7 +306,22 @@ function formatTrainingTime(totalSeconds) {
     return `${Math.floor(minutes / 60)}h\u00A0${String(minutes % 60).padStart(2, '0')}m`;
 }
 
+// "This session" card below the Connect button (only while connected)
+export function updateSessionCard() {
+    const card = document.getElementById('session-card');
+    if (!card) return;
+    card.hidden = !bleState.isConnected;
+    const settingsCard = document.querySelector('#screen-home .settings-card');
+    if (settingsCard) settingsCard.style.marginBottom = bleState.isConnected ? '12px' : '';
+    if (!bleState.isConnected) return;
+    const s = getSessionSummary();
+    document.getElementById('ses-balls').textContent = s.balls.toLocaleString();
+    document.getElementById('ses-drills').textContent = s.drills.toLocaleString();
+    document.getElementById('ses-time').textContent = formatDuration(s.duration);
+}
+
 export function updateStatsUI() {
+    updateSessionCard();
     const el = document.getElementById('stats-display');
     // toLocaleString() adds the thousands separator of the user's language (12,430 or 12.430)
     if(el) el.textContent = `Balls:\u00A0${appStats.balls.toLocaleString()} | Drills:\u00A0${appStats.drills.toLocaleString()} | Time:\u00A0${formatTrainingTime(appStats.seconds)}`;
