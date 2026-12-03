@@ -55,6 +55,8 @@
         <div style="border-top: 1px solid var(--border); margin: 5px 0;"></div>
         <div class="theme-item" onclick="window.openAboutModal()">About</div>
     </div>
+    <!-- darkens and blocks everything behind the open menu; a tap on it just closes the menu -->
+    <div class="menu-backdrop" onclick="document.getElementById('theme-menu').classList.remove('open')"></div>
     
     <input type="file" id="csv-input" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/csv,application/vnd.ms-excel,application/octet-stream" style="display:none" onchange="handleCSVUpload(event)">
 
@@ -75,7 +77,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.0.0-a33</div>
+        <div class="app-version">v.3.0.0-a34</div>
     </div>
 
     </div><!-- /screen-home -->

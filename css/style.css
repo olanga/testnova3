@@ -1259,3 +1259,10 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 
 .app-title { display: flex; align-items: center; justify-content: center; gap: 9px; }
 .app-logo { color: var(--primary); flex-shrink: 0; }
+
+/* Open menu: the page behind is dimmed and inactive; tapping it only closes the menu */
+.menu-backdrop {
+    position: fixed; inset: 0; z-index: 99; background: rgba(0, 0, 0, 0.4);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.theme-menu.open + .menu-backdrop { opacity: 1; pointer-events: auto; }
