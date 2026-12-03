@@ -289,12 +289,11 @@ export function factoryReset() {
     location.reload();
 }
 export function resetStats() {
-    if(confirm("Reset stats?")) {
-        appStats.balls = 0; appStats.drills = 0; appStats.seconds = 0;
-        localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
-        showToast("Statistics Reset");
-        document.dispatchEvent(new CustomEvent('stats-updated'));
-    }
+    // The warning dialog is shown before this is called (window.resetStats in main.js).
+    appStats.balls = 0; appStats.drills = 0; appStats.seconds = 0;
+    localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
+    showToast("Statistics Reset");
+    document.dispatchEvent(new CustomEvent('stats-updated'));
 }
 
 // --- Helper Functions ---

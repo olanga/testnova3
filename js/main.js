@@ -133,7 +133,9 @@ window.setTheme = setTheme;
 window.setLevel = (lvl) => chooseLevel(lvl);
 window.setMode = (mode) => chooseMode(mode);
 
-window.resetStats = resetStats;
+window.resetStats = () => document.getElementById('reset-stats-modal').classList.add('open');
+window.closeResetStats = () => document.getElementById('reset-stats-modal').classList.remove('open');
+window.performResetStats = () => { window.closeResetStats(); resetStats(); };
 window.saveAsDefault = saveAsDefault;
 window.resetToDefault = resetToDefault;
 window.factoryReset = () => document.getElementById('factory-reset-modal').classList.add('open');

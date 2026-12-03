@@ -734,6 +734,7 @@ const BACKDROP_CLOSE = {
     'delete-collection-modal': () => window.closeDeleteCollection(),
     'delete-drill-modal': () => window.closeDeleteDrill(),
     'factory-reset-modal': () => window.closeFactoryReset(),
+    'reset-stats-modal': () => window.closeResetStats(),
     'about-modal': () => window.closeAboutModal(),
     'summary-modal': () => window.closeSummaryModal()
 };
