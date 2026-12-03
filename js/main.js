@@ -17,7 +17,7 @@ import {
     countdownSeconds,
     setCountdownSeconds,
     goalMinutes,
-    stepGoalMinutes
+    setGoalMinutes
 } from './state.js';
 
 import { 
@@ -65,6 +65,12 @@ document.addEventListener('DOMContentLoaded', () => {
     updateStatsUI();
     setupEventListeners();
     showGoalValue();
+    // Goal field: Enter / Done closes the keyboard, and so does a tap anywhere else
+    const goalInput = document.getElementById('goal-input');
+    goalInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') goalInput.blur(); });
+    document.addEventListener('pointerdown', (e) => {
+        if (document.activeElement === goalInput && e.target !== goalInput) goalInput.blur();
+    });
     // The signal tone needs one tap on the page before the browser allows sound
     ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
     console.log("Nova Drill Control: Modules Loaded");
@@ -134,15 +140,20 @@ window.stepCountdown = (delta) => {
     document.getElementById('countdown-value').textContent = v;
 };
 
-// Session training goal (0 = off): the signal tone plays when it is reached
+// Session training goal in minutes (empty or 0 = off): the signal tone plays when it is reached
 export function showGoalValue() {
-    document.getElementById('goal-value').textContent = goalMinutes === 0 ? 'Off' : `${goalMinutes} min`;
+    const el = document.getElementById('goal-input');
+    if (el) el.value = goalMinutes > 0 ? String(goalMinutes) : '';
 }
-window.stepGoal = (delta) => {
-    stepGoalMinutes(delta);
-    showGoalValue();
+// Digits only, max 999; saved while typing
+window.goalTyped = (el) => {
+    const digits = el.value.replace(/\D/g, '').slice(0, 3);
+    if (el.value !== digits) el.value = digits;
+    setGoalMinutes(digits);
     updateSessionCard();
 };
+// When the field is left: tidy the value (007 -> 7, 0 -> empty)
+window.goalDone = () => showGoalValue();
 window.setTheme = setTheme;
 
 window.setLevel = (lvl) => chooseLevel(lvl);

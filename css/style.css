@@ -1320,3 +1320,14 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .session-card.goal-reached .session-tile-time { background: #00b894; }
 .session-card.goal-reached .session-tile-time .session-val { color: #ffffff; }
 .session-card.goal-reached .session-tile-time .session-lbl { color: rgba(255,255,255,0.85); }
+
+/* --- Session goal: number field --- */
+.goal-input {
+    width: 74px; height: 40px; box-sizing: border-box; flex-shrink: 0; margin-left: 12px;
+    text-align: center; font: inherit; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--text); background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px; outline: none;
+    -webkit-user-select: text; user-select: text;
+}
+.set-item:has(.goal-input) { padding-top: 6px; padding-bottom: 6px; }
+.goal-input:focus { border-color: var(--primary); }
+.goal-input::placeholder { color: var(--text-light); font-weight: 600; opacity: 0.6; }

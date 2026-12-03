@@ -69,18 +69,17 @@ export function setCountdownSeconds(val) {
 }
 // ------------------------------------------
 
-// --- Session training goal in minutes (0 = no goal) ---
-export const GOAL_STEPS = [0, 5, 10, 15, 20, 30, 45, 60];
+// --- Session training goal in minutes (0 = no goal, max 999) ---
+export const GOAL_MAX = 999;
 
 export let goalMinutes = (() => {
     const v = parseInt(localStorage.getItem(KEYS.goal), 10);
-    return GOAL_STEPS.includes(v) ? v : 0;
+    return v > 0 ? Math.min(GOAL_MAX, v) : 0;
 })();
 
-// delta = -1 / +1: previous / next value of GOAL_STEPS
-export function stepGoalMinutes(delta) {
-    const i = GOAL_STEPS.indexOf(goalMinutes);
-    goalMinutes = GOAL_STEPS[Math.max(0, Math.min(GOAL_STEPS.length - 1, i + delta))];
+export function setGoalMinutes(val) {
+    val = parseInt(val, 10);
+    goalMinutes = val > 0 ? Math.min(GOAL_MAX, val) : 0;
     localStorage.setItem(KEYS.goal, goalMinutes);
     return goalMinutes;
 }
