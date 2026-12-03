@@ -1296,3 +1296,6 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .switch.on { background: var(--primary); }
 .switch.on::after { transform: translateX(18px); }
 .set-version { text-align: center; margin: 18px 0 6px; font-size: 0.75rem; font-weight: 600; color: var(--text-light); }
+
+/* Connect button while the connection is being set up */
+.btn-connect.connecting { opacity: 0.7; pointer-events: none; }

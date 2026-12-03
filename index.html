@@ -44,7 +44,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.0.0-a36</div>
+        <div class="app-version">v.3.0.0-a37</div>
     </div>
 
     </div><!-- /screen-home -->
@@ -165,7 +165,7 @@
                     <span id="editor-drill-name">Drill Name</span>
                     <span id="editor-drill-edit-icon" title="Rename drill"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></span>
                 </div>
-                <div class="modal-close" onclick="closeEditor()">×</div>
+                <div class="modal-close" onclick="window.requestCloseEditor()">×</div>
             </div>
             <div class="header-actions">
                 <button class="btn-header-share" onclick="window.handleShareDrill()" title="Share this drill with a code">
@@ -250,7 +250,7 @@
         <div class="modal-body share-body">
             <div class="share-drill-name" id="share-confirm-name"></div>
             <p>This uploads the drill to the online sharing server of this web app (<b id="share-server-host">nova.varandal.de</b>) and gives you a <b>6-character code</b>.</p>
-            <p>Anyone who has the code can import the drill: <b>Menu → Import by code</b>, then enter the code.</p>
+            <p>Anyone who has the code can import the drill: <b>Settings (⚙) → Import by code</b>, then enter the code.</p>
         </div>
         <div class="modal-footer">
             <button class="btn-modal btn-save-as" onclick="window.closeShareConfirm()">Cancel</button>
@@ -268,7 +268,7 @@
         <div class="modal-body share-body">
             <div class="share-drill-name" id="share-result-name"></div>
             <div class="share-code" id="share-code">------</div>
-            <p>Others enter this code under <b>Menu → Import by code</b>.</p>
+            <p>Others enter this code under <b>Settings (⚙) → Import by code</b>.</p>
         </div>
         <div class="modal-footer">
             <button class="btn-modal btn-save-as" id="btn-share-send" onclick="window.sendShareCode()" style="display:none">Send…</button>

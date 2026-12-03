@@ -75,10 +75,14 @@ export function initData() {
     const savedStats = localStorage.getItem(KEYS.stats);
     if (savedStats) { try { appStats = { balls: 0, drills: 0, seconds: 0, ...JSON.parse(savedStats) }; } catch(e){} }
 
-    const savedDrills = localStorage.getItem(KEYS.drills);
-    const userDefaults = localStorage.getItem(KEYS.defaults);
-    currentDrills = savedDrills ? JSON.parse(savedDrills) :
-                   (userDefaults ? JSON.parse(userDefaults) : JSON.parse(JSON.stringify(DEFAULT_DRILLS)));
+    // Damaged saved data must not stop the app from starting: fall back to the defaults
+    const parseSaved = (key) => {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        try { const v = JSON.parse(raw); return (v && typeof v === 'object') ? v : null; }
+        catch (e) { console.error('Damaged data in ' + key, e); return null; }
+    };
+    currentDrills = parseSaved(KEYS.drills) || parseSaved(KEYS.defaults) || JSON.parse(JSON.stringify(DEFAULT_DRILLS));
     normalizeDrills();
 
     collections = loadCollections();

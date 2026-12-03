@@ -27,6 +27,7 @@ export function openEditor(key) {
     }
 
     renderEditor();
+    editorSnapshot = editorState();
     
     const btnDel = document.querySelector('.btn-delete-drill');
     if(btnDel) {
@@ -38,7 +39,21 @@ export function openEditor(key) {
     toggleBodyScroll(true);
 }
 
+// What the editor would save: used to notice unsaved changes
+let editorSnapshot = null;
+function editorState() {
+    return JSON.stringify([tempDrillData, !!document.getElementById('chk-drill-random')?.checked]);
+}
+
+// X button / tap outside the window: ask first if something was changed
+export function requestCloseEditor() {
+    if (editingDrillKey && editorSnapshot !== null && editorState() !== editorSnapshot
+        && !confirm('Discard your changes to this drill?')) return;
+    closeEditor();
+}
+
 export function closeEditor() {
+    editorSnapshot = null;
     document.getElementById('editor-modal').classList.remove('open');
     editingDrillKey = null;
     tempDrillData = null;
@@ -701,7 +716,7 @@ window.sendShareCode = async () => {
         await navigator.share({
             title: 'Nova drill: ' + lastSharedName,
             text: `Nova drill "${lastSharedName}", code: ${lastSharedCode}\n` +
-                  `In Nova Drill Control open Menu → Import by code and enter the code.\n${appUrl}`
+                  `In Nova Drill Control open Settings (⚙) → Import by code and enter the code.\n${appUrl}`
         });
     } catch (e) {
         // Dismissing the share sheet is not an error
@@ -712,7 +727,7 @@ window.sendShareCode = async () => {
 // Only a tap that starts AND ends on the backdrop counts, so dragging a slider past the edge does not close it.
 // Not included on purpose: the name dialogs (typed text would be lost) and the running-drill screens.
 const BACKDROP_CLOSE = {
-    'editor-modal': () => closeEditor(),
+    'editor-modal': () => requestCloseEditor(),
     'download-modal': () => window.closeDownloadModal(),
     'share-confirm-modal': () => window.closeShareConfirm(),
     'share-result-modal': () => window.closeShareResult(),

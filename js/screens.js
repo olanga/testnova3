@@ -243,18 +243,26 @@ export function chooseLevel(lvl) {
     if (currentCollectionId) saveCollectionSettings(currentCollectionId, { level: lvl });
 }
 
-function storeInputs() {
+// Read Count / Time / Pause, correct invalid or empty values, show the corrected values and save them.
+// Called when a field changes and again right before a drill starts.
+export function commitRunInputs() {
     if (!currentCollectionId) return;
-    const reps = Math.max(1, Math.min(9999, parseInt($('input-reps').value) || 10));
-    const time = Math.max(1, Math.min(9999, parseInt($('input-time').value) || 60));
-    let pause = parseFloat($('input-pause').value);
-    if (isNaN(pause)) pause = 0;
-    pause = Math.max(0, Math.min(5, pause));
+    const saved = getCollectionSettings(currentCollectionId);
+    const num = (v, parse) => { const n = parse(v); return Number.isFinite(n) ? n : NaN; };
+    let reps = num($('input-reps').value, parseInt);
+    let time = num($('input-time').value, parseInt);
+    let pause = num($('input-pause').value, parseFloat);
+    reps = isNaN(reps) ? saved.reps : Math.max(1, Math.min(9999, reps));
+    time = isNaN(time) ? saved.time : Math.max(1, Math.min(9999, time));
+    pause = isNaN(pause) ? saved.pause : Math.max(0, Math.min(5, Math.round(pause * 10) / 10));
+    $('input-reps').value = reps;
+    $('input-time').value = time;
+    $('input-pause').value = pause.toFixed(1);
     saveCollectionSettings(currentCollectionId, { reps, time, pause });
 }
 
 export function initScreens() {
-    ['input-reps', 'input-time', 'input-pause'].forEach(id => $(id).addEventListener('change', storeInputs));
+    ['input-reps', 'input-time', 'input-pause'].forEach(id => $(id).addEventListener('change', commitRunInputs));
 
     // The phone's back button leaves a collection instead of leaving the app
     history.replaceState(null, '');

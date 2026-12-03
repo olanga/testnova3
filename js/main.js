@@ -27,6 +27,7 @@ import {
 import { 
     openEditor, 
     closeEditor, 
+    requestCloseEditor,
     saveDrillChanges 
 } from './editor.js';
 
@@ -39,7 +40,7 @@ import {
 } from './ui.js';
 
 import { showToast } from './utils.js';
-import { initScreens, renderAll, chooseLevel, chooseMode } from './screens.js';
+import { initScreens, renderAll, chooseLevel, chooseMode, commitRunInputs } from './screens.js';
 
 import { 
     startDrillSequence, 
@@ -74,21 +75,6 @@ function setupEventListeners() {
                 showSessionSummary(); 
             }
             else connectDevice();
-        };
-    }
-
-    const inputPause = document.getElementById('input-pause');
-    if (inputPause) {
-        inputPause.onchange = (e) => {
-            // Updated Logic: Seconds (0.0 - 5.0) with 0.1 step
-            let val = parseFloat(e.target.value);
-            if(isNaN(val)) val = 1.0;
-            
-            // Allow down to 0, max 5
-            if(val < 0) val = 0; 
-            if(val > 5.0) val = 5.0;
-            
-            e.target.value = val.toFixed(1);
         };
     }
 
@@ -169,6 +155,7 @@ window.handleCSVUpload = (event) => {
 
 window.openEditor = openEditor;
 window.closeEditor = closeEditor;
+window.requestCloseEditor = requestCloseEditor;
 window.saveDrillChanges = saveDrillChanges;
 window.togglePause = togglePause;
 window.stopRun = stopRun;
@@ -178,6 +165,7 @@ window.handleDrillClick = (key, btn) => {
         showToast("Not connected - connect on the home screen");
         return;
     }
+    commitRunInputs();   // empty or invalid Count / Time / Pause fields are corrected before the start
     document.querySelectorAll('.btn-drill').forEach(b => b.classList.remove('running'));
     btn.classList.add('running');
     startDrillSequence(key);
@@ -212,8 +200,8 @@ window.performDownload = async () => {
     
     const code = codeInput.value.trim().toUpperCase();
 
-    if (code.length !== 6) {
-        showToast("Invalid code (Must be 6 chars)");
+    if (!/^[A-Z0-9]{6}$/.test(code)) {
+        showToast("Invalid code: 6 letters or digits");
         return;
     }
 

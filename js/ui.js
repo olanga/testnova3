@@ -284,9 +284,13 @@ export function updateDrillButtonStates() {
     
     // The button text alone shows the connection state
     if (btnConnect) {
+        btnConnect.classList.toggle('connecting', !!bleState.connecting && !bleState.isConnected);
         if (bleState.isConnected) {
             btnConnect.textContent = "Disconnect Nova S Pro";
             btnConnect.classList.add('connected');
+        } else if (bleState.connecting) {
+            btnConnect.textContent = "Connecting…";
+            btnConnect.classList.remove('connected');
         } else {
             btnConnect.textContent = "Connect to Nova S Pro";
             btnConnect.classList.remove('connected');

@@ -1,5 +1,6 @@
 import { KEYS } from './constants.js';
-import { currentDrills, selectedLevel, levelFor, runMode, appStats, setLastPlayed, countdownSeconds } from './state.js';
+import { currentDrills, selectedLevel, levelFor, runMode, appStats, setLastPlayed, countdownSeconds,
+         currentCollectionId, getCollectionSettings } from './state.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { log, showToast, clamp, toggleBodyScroll } from './utils.js';
 import { updateStatsUI, updateLastPlayedHighlight } from './ui.js';
@@ -73,6 +74,11 @@ function stopActiveClock() {
     updateStatsUI();
 }
 
+// Count / Time / Pause of the open collection (already checked and saved, see commitRunInputs)
+function runSettings() {
+    return getCollectionSettings(currentCollectionId);
+}
+
 // UI Elements (Cached for performance)
 const ui = {
     overlay: document.getElementById('run-overlay'),
@@ -122,7 +128,7 @@ export function startDrillSequence(drillName) {
         return;
     }
 
-    // Start countdown length is user-configurable (menu setting, 1-5 s)
+    // Start countdown length is user-configurable (Settings screen, 0-5 s)
     let count = countdownSeconds;
     ui.display.textContent = count;
     ui.label.textContent = "GET READY";
@@ -196,8 +202,7 @@ export function beginDrillExecution() {
     ui.progress.style.strokeDashoffset = '0';
 
     if (runMode === 'time') {
-        const tVal = document.getElementById('input-time').value;
-        remainingTime = parseInt(tVal);
+        remainingTime = runSettings().time;
         ui.display.textContent = formatTime(remainingTime);
         
         requestAnimationFrame(() => {
@@ -215,7 +220,7 @@ export function beginDrillExecution() {
             }
         }, 1000);
     } else {
-        targetCount = parseInt(document.getElementById('input-reps').value) || 1;
+        targetCount = runSettings().reps;
         currentCount = 0;
         ui.display.textContent = targetCount;
         ui.progress.style.transition = 'stroke-dashoffset 0.5s ease';
@@ -302,8 +307,7 @@ export function handleDone() {
         return;
     }
     
-    const pauseInput = parseFloat(document.getElementById('input-pause').value);
-    const pauseMs = (isNaN(pauseInput) ? 1.0 : pauseInput) * 1000;
+    const pauseMs = runSettings().pause * 1000;
 
     if (!isPaused) {
          // A repeated "done" notification must not schedule a second iteration
