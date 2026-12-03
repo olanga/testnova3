@@ -28,11 +28,6 @@ function signature(steps) {
     })));
 }
 
-function closeMenu() {
-    const menu = document.getElementById('theme-menu');
-    if (menu) menu.classList.remove('open');
-}
-
 // "A" / "basic" / "My collection"  ->  { novaId } or { name }
 function resolveSet(raw) {
     const t = raw.trim();
@@ -150,8 +145,7 @@ export function importCollectionsCsv(csvText) {
             if (r.unknownNova) why.push(`${r.unknownNova} unknown Nova drill`);
             if (r.bad) why.push(`${r.bad} invalid`);
             showToast(`Nothing changed\n${why.join(', ')}`);
-            closeMenu();
-            return true;
+                    return true;
         }
 
         let msg = `Imported ${r.added} drill${r.added === 1 ? '' : 's'}`;
@@ -167,8 +161,7 @@ export function importCollectionsCsv(csvText) {
             msg += `\nSkipped ${skipped}: ${why.join(', ')}`;
         }
         showToast(msg);
-        closeMenu();
-        return true;
+            return true;
     } catch (e) {
         console.error(e);
         showToast("Import Failed");
@@ -221,7 +214,6 @@ export function exportCollectionsCsv(onlyId = null) {
     // Sharing a single collection opens the phone's share sheet; the full backup does so only on iPhone/iPad,
     // where a plain download link does nothing. Everywhere else the file is simply downloaded.
     deliverCsv(csv, filename, !!onlyId || IS_IOS);
-    closeMenu();
 }
 
 const IS_TOUCH = navigator.maxTouchPoints > 0;

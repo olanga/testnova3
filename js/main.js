@@ -34,7 +34,6 @@ import {
     renderDrillButtons, 
     updateDrillButtonStates, 
     setTheme, 
-    toggleMenu, 
     updateStatsUI,
     showSessionSummary 
 } from './ui.js';
@@ -93,15 +92,6 @@ function setupEventListeners() {
         };
     }
 
-    // --- Start countdown setting (0 - 5 s, saved to localStorage) ---
-    const inputCountdown = document.getElementById('input-countdown');
-    if (inputCountdown) {
-        inputCountdown.value = countdownSeconds;
-        inputCountdown.onchange = (e) => {
-            e.target.value = setCountdownSeconds(e.target.value);
-        };
-    }
-
     // --- NEW: Tap to Skip Countdown ---
     const runDisplay = document.getElementById('run-display');
     if (runDisplay) {
@@ -110,15 +100,6 @@ function setupEventListeners() {
         };
     }
     // ----------------------------------
-
-    document.addEventListener('click', (e) => {
-        const menu = document.getElementById('theme-menu');
-        if (menu && menu.classList.contains('open') && 
-            !menu.contains(e.target) && 
-            !e.target.closest('.menu-btn')) {
-            menu.classList.remove('open');
-        }
-    });
 
     document.addEventListener('drills-updated', () => {
         renderAll();
@@ -145,14 +126,19 @@ function setupEventListeners() {
 
 // --- Window Binding for HTML Compatibility ---
 
-window.toggleMenu = toggleMenu;
 
 // Show or hide the on-page debug log (useful for Bluetooth problems on phones)
 window.toggleDebugLog = () => {
     const box = document.getElementById('log');
     if (box) box.style.display = (box.style.display === 'block') ? 'none' : 'block';
-    const menu = document.getElementById('theme-menu');
-    if (menu) menu.classList.remove('open');
+    const sw = document.getElementById('switch-debug');
+    if (sw) sw.classList.toggle('on', !!box && box.style.display === 'block');
+};
+
+// Countdown before a drill starts: - / + buttons on the Settings screen (0 - 5 s)
+window.stepCountdown = (delta) => {
+    const v = setCountdownSeconds((countdownSeconds || 0) + delta);
+    document.getElementById('countdown-value').textContent = v;
 };
 window.setTheme = setTheme;
 
@@ -172,10 +158,10 @@ window.handleCSVUpload = (event) => {
     const reader = new FileReader();
     reader.onload = function(e) { 
         const success = importCollectionsCsv(e.target.result);
-        if (success) renderAll();
-        // always leave the menu closed (toggleMenu() here used to re-open it after the import had closed it)
-        const menu = document.getElementById('theme-menu');
-        if (menu) menu.classList.remove('open');
+        if (success) {
+            renderAll();
+            window.goHomeFromSettings();   // show the result on the home screen
+        }
     };
     reader.readAsText(file);
     event.target.value = '';
@@ -203,10 +189,6 @@ const IMPORT_TARGET = 'imported';   // drills imported with a share code always 
 
 // 1. Open the Modal
 window.handleDownloadDialog = () => {
-    // Close main menu if open
-    const menu = document.getElementById('theme-menu');
-    if(menu) menu.classList.remove('open');
-
     const codeInput = document.getElementById('dl-code');
     if (codeInput) codeInput.value = '';
 
@@ -282,7 +264,7 @@ window.performDownload = async () => {
         window.closeDownloadModal();
 
         showToast("Imported to Imported drills");
-        // (the menu is already closed when the dialog opens; toggleMenu() here used to re-open it)
+        window.goHomeFromSettings();
 
     } catch (e) {
         console.error(e);

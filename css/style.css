@@ -1266,3 +1266,33 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
     opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
 }
 .theme-menu.open + .menu-backdrop { opacity: 1; pointer-events: auto; }
+
+/* --- Settings screen (replaces the pop-up menu) --- */
+.topbar-spacer { width: 40px; flex-shrink: 0; }
+.set-sec { margin: 18px 6px 7px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-light); }
+.set-grp { background: var(--surface); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px var(--shadow); }
+.set-item {
+    display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 16px;
+    font-size: 0.95rem; font-weight: 600; color: var(--text); border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.set-item:last-child { border-bottom: none; }
+.set-item:active { background: var(--primary-dim); }
+.set-item .chev { color: var(--text-light); font-size: 1.3rem; font-weight: 400; }
+.set-danger { color: var(--danger); }
+.swatches { display: flex; gap: 10px; padding: 12px 14px; }
+.swatch {
+    flex: 1; height: 42px; border: 3px solid transparent; border-radius: 12px; color: #fff;
+    font-size: 0.75rem; font-weight: 700; cursor: pointer; background-clip: padding-box;
+}
+.swatch.active { border-color: var(--text); }
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper b { min-width: 1.2em; text-align: center; font-size: 1.05rem; }
+.stepper button {
+    width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--bg); color: var(--text);
+    font-size: 1.2rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.switch { width: 44px; height: 26px; border-radius: 13px; background: var(--border); position: relative; transition: background 0.2s; flex-shrink: 0; }
+.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+.switch.on { background: var(--primary); }
+.switch.on::after { transform: translateX(18px); }
+.set-version { text-align: center; margin: 18px 0 6px; font-size: 0.75rem; font-weight: 600; color: var(--text-light); }

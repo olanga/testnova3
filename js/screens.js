@@ -6,7 +6,8 @@ import {
     renameCollection, deleteCollection, reorderCollections, validateCollectionName, COLLECTION_NAME_MAX
 } from './state.js';
 import { MAX_COLLECTIONS } from './constants.js';
-import { renderDrillButtons, updateDrillButtonStates } from './ui.js';
+import { countdownSeconds } from './state.js';
+import { renderDrillButtons, updateDrillButtonStates, markActiveTheme } from './ui.js';
 import { isRunActive } from './runner.js';
 import { showToast, askText } from './utils.js';
 import { makeSwipeable } from './swipe.js';
@@ -103,6 +104,7 @@ window.handleNewCollection = async () => {
 function show(screen) {
     $('screen-home').classList.toggle('hidden', screen !== 'home');
     $('screen-collection').classList.toggle('hidden', screen !== 'collection');
+    $('screen-settings').classList.toggle('hidden', screen !== 'settings');
     window.scrollTo(0, 0);
 }
 
@@ -188,6 +190,26 @@ window.performDeleteCollection = () => {
     showToast(`Deleted ${name}`);
 };
 
+// --- Settings screen (opened with the ☰ button on the home screen) ---
+
+export function openSettings(push = true) {
+    $('settings-version').textContent = document.querySelector('#screen-home .app-version').textContent;
+    $('countdown-value').textContent = countdownSeconds;
+    $('switch-debug').classList.toggle('on', $('log').style.display === 'block');
+    markActiveTheme();
+    show('settings');
+    if (push) history.pushState({ settings: true }, '');
+}
+
+window.openSettings = () => openSettings();
+window.goHomeFromSettings = () => {
+    if (!$('screen-settings').classList.contains('hidden')) window.closeSettings();
+};
+window.closeSettings = () => {
+    if (history.state && history.state.settings) history.back();
+    else showHome();
+};
+
 window.goHome = () => {
     if (history.state && history.state.collection) history.back();
     else showHome();
@@ -242,7 +264,8 @@ export function initScreens() {
             history.pushState({ collection: currentCollectionId }, '');
             return;
         }
-        if (id) openCollection(id, false); else showHome();
+        if (e.state && e.state.settings) openSettings(false);
+        else if (id) openCollection(id, false); else showHome();
     });
 
     document.addEventListener('open-collection', (e) => openCollection(e.detail));

@@ -21,44 +21,11 @@
             <svg class="app-logo" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="21" cy="16" r="6.5" fill="currentColor" stroke="none"/><path d="M3 10h8M1 16h9M3 22h8"/></svg>
             <span>Nova Drill Control 3</span>
         </h1>
-        <div class="menu-btn" onclick="toggleMenu()">
+        <div class="menu-btn" onclick="window.openSettings()">
             <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         </div>
     </header>
 
-    <div id="theme-menu" class="theme-menu">
-        <div class="menu-title">Import / Backup</div>
-        <div class="theme-item" onclick="window.handleDownloadDialog()">Import by code</div>
-        <div class="theme-item" onclick="document.getElementById('csv-input').click()">Import from CSV</div>
-        <div class="theme-item" onclick="exportCustomDrills()">Backup to CSV</div>
-        
-        <div style="border-top: 1px solid var(--border); margin: 5px 0;"></div>
-        <div class="menu-title">Theme</div>
-        <div class="theme-item" onclick="setTheme('standard')"><span class="color-preview" style="background:#ff6b4a"></span> Standard</div>
-        <div class="theme-item" onclick="setTheme('ocean')"><span class="color-preview" style="background:#0984e3"></span> Ocean</div>
-        <div class="theme-item" onclick="setTheme('forest')"><span class="color-preview" style="background:#00b894"></span> Forest</div>
-        <div class="theme-item" onclick="setTheme('night')"><span class="color-preview" style="background:#2d3436"></span> Dark</div>
-        
-        <div style="border-top: 1px solid var(--border); margin: 5px 0;"></div>
-        <div class="menu-title">Settings</div>
-        <div class="theme-item menu-setting">
-            <label for="input-countdown">Countdown (s)</label>
-            <input type="number" id="input-countdown" min="0" max="5" step="1" value="5" inputmode="numeric">
-        </div>
-        <div class="theme-item" onclick="window.toggleDebugLog()">Show/hide debug log</div>
-
-        <div style="border-top: 1px solid var(--border); margin: 5px 0;"></div>
-
-        <div class="theme-item" onclick="resetStats()">Reset Statistics</div>
-        <div class="theme-item reset-item" onclick="factoryReset()">Factory Reset</div>
-
-        <div style="border-top: 1px solid var(--border); margin: 5px 0;"></div>
-        <div class="theme-item" onclick="window.openAboutModal()">About</div>
-    </div>
-    <!-- darkens and blocks everything behind the open menu; a tap on it just closes the menu -->
-    <div class="menu-backdrop" onclick="document.getElementById('theme-menu').classList.remove('open')"></div>
-    
-    <input type="file" id="csv-input" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/csv,application/vnd.ms-excel,application/octet-stream" style="display:none" onchange="handleCSVUpload(event)">
 
     <div class="settings-card">
         <button id="btn-connect" class="btn-connect" style="margin-bottom:0;">Connect to Nova S Pro</button>
@@ -77,7 +44,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.0.0-a34</div>
+        <div class="app-version">v.3.0.0-a35</div>
     </div>
 
     </div><!-- /screen-home -->
@@ -135,6 +102,56 @@
         <div class="screen-hint" id="collection-hint">Long press a drill to edit it.</div>
     </div><!-- /screen-collection -->
     
+    <div id="screen-settings" class="hidden">
+        <div class="topbar">
+            <button class="btn-home" onclick="window.closeSettings()" aria-label="Back">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
+            </button>
+            <div class="topbar-title"><h1>Settings</h1></div>
+            <div class="topbar-spacer"></div>
+        </div>
+
+        <div class="set-sec">Import &amp; backup</div>
+        <div class="set-grp">
+            <div class="set-item" onclick="window.handleDownloadDialog()">Import by code<span class="chev">›</span></div>
+            <div class="set-item" onclick="document.getElementById('csv-input').click()">Import from CSV<span class="chev">›</span></div>
+            <div class="set-item" onclick="exportCustomDrills()">Backup to CSV<span class="chev">›</span></div>
+        </div>
+
+        <div class="set-sec">Theme</div>
+        <div class="set-grp"><div class="swatches">
+            <button class="swatch" data-theme-name="standard" style="background:#ff6b4a" onclick="setTheme('standard')">Standard</button>
+            <button class="swatch" data-theme-name="ocean" style="background:#0984e3" onclick="setTheme('ocean')">Ocean</button>
+            <button class="swatch" data-theme-name="forest" style="background:#00b894" onclick="setTheme('forest')">Forest</button>
+            <button class="swatch" data-theme-name="night" style="background:#2d3436" onclick="setTheme('night')">Dark</button>
+        </div></div>
+
+        <div class="set-sec">Settings</div>
+        <div class="set-grp">
+            <div class="set-item">Countdown (s)
+                <div class="stepper">
+                    <button onclick="window.stepCountdown(-1)" aria-label="Less">−</button>
+                    <b id="countdown-value">5</b>
+                    <button onclick="window.stepCountdown(1)" aria-label="More">+</button>
+                </div>
+            </div>
+            <div class="set-item" onclick="window.toggleDebugLog()">Debug log <span class="switch" id="switch-debug"></span></div>
+        </div>
+
+        <div class="set-sec">Data</div>
+        <div class="set-grp">
+            <div class="set-item" onclick="resetStats()">Reset statistics</div>
+            <div class="set-item set-danger" onclick="factoryReset()">Factory reset</div>
+        </div>
+
+        <div class="set-sec">App</div>
+        <div class="set-grp">
+            <div class="set-item" onclick="window.openAboutModal()">About<span class="chev">›</span></div>
+        </div>
+        <div class="set-version" id="settings-version"></div>
+    </div><!-- /screen-settings -->
+
+    <input type="file" id="csv-input" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/csv,application/vnd.ms-excel,application/octet-stream" style="display:none" onchange="handleCSVUpload(event)">
     <div id="log" class="log-box"></div>
 </div>
 

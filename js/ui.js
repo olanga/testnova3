@@ -308,15 +308,16 @@ export function updateStatsUI() {
     if(el) el.textContent = `Balls:\u00A0${appStats.balls.toLocaleString()} | Drills:\u00A0${appStats.drills.toLocaleString()} | Time:\u00A0${formatTrainingTime(appStats.seconds)}`;
 }
 
-export function toggleMenu() {
-    const m = document.getElementById('theme-menu');
-    if(m) m.classList.toggle('open');
-}
-
 export function setTheme(themeName) {
     document.documentElement.setAttribute('data-theme', themeName);
     localStorage.setItem(KEYS.theme, themeName);
-    toggleMenu();
+    markActiveTheme();
+}
+
+// Frame around the colour button of the theme that is in use (Settings screen)
+export function markActiveTheme() {
+    const current = document.documentElement.getAttribute('data-theme');
+    document.querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b.dataset.themeName === current));
 }
 
 function formatDrillName(key) {
@@ -326,10 +327,6 @@ function formatDrillName(key) {
 
 // --- NEW: About Modal Handlers ---
 window.openAboutModal = () => {
-    // Close menu first if open
-    const menu = document.getElementById('theme-menu');
-    if(menu) menu.classList.remove('open');
-    
     const m = document.getElementById('about-modal');
     if(m) m.classList.add('open');
 };
