@@ -3,6 +3,9 @@
 // - while dragging, the row moves live to where it would land and the other rows slide up / down
 // - a coloured line (class "drop-up" / "drop-down") marks the spot
 
+// Where in the row above (0 = top edge, 1 = bottom edge) the finger triggers the swap when moving up
+const UP_SWAP_AT = 0.75;
+
 const blank = new Image();
 blank.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
@@ -21,7 +24,12 @@ export function endDrag(item) {
 export function dragOverItem(e, list, dragging, target) {
     if (!dragging || dragging === target) return;
     const box = target.getBoundingClientRect();
-    const before = e.clientY - box.top - box.height / 2 < 0;
+    // Moving down, the row swaps when the finger reaches the middle of the row below (0.5).
+    // Moving up it swaps earlier, once the finger has entered the lower part of the row above,
+    // so both directions feel the same on a phone.
+    const movingUp = !!(dragging.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_PRECEDING);
+    const split = movingUp ? UP_SWAP_AT : 0.5;
+    const before = e.clientY - box.top < box.height * split;
     const ref = before ? target : target.nextElementSibling;
     if (ref === dragging || dragging.nextElementSibling === ref) return; // already there
 
