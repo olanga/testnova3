@@ -14,18 +14,13 @@ This tool can be used as a replacement for the original app, removing the requir
 **Online/Offline:**
 
   * Visit: [https://olanga.github.io/nova/](https://olanga.github.io/nova/)
-  * Self hosting: https is required
+  * Self hosting (https is required)
 
 **Install as app (PWA):**
 
   * The page can be installed like an app and also opens without an internet connection (Bluetooth to the robot works offline too).
   * **Android / Chrome:** menu ⋮ → *Install app* (or *Add to Home screen*). **Desktop Chrome / Edge:** install icon in the address bar.
-  * **iPhone / iPad (Bluefy):** use the browser's *Add to Home Screen* function if it offers one, otherwise keep the page as a bookmark.
   * When online the newest version is always loaded; the saved copy is only used when there is no connection.
-
-**Local:**
-
-  * Download repository files and host locally (e.g., `python3 -m http.server`).
 
 **Docker:**
 
@@ -160,8 +155,6 @@ Additional informations: [Wiki](https://github.com/olanga/nova/wiki/General-info
 Spinsight measurements: [Wiki](https://github.com/olanga/nova/wiki/Spinsight-measurements-with-Nova-S-Pro)
 
 Based on findings by [smee](https://github.com/smee/nova-s-custom-drills) and plunder.
-
-PWA version 2.3a created by [Griizly](https://griizly.github.io/nova/)
 
 Screen Wake Lock based on a pull request by [elton-bt](https://github.com/elton-bt). iOS/Bluefy support based on a pull request by [Martijn Zuidweg](https://github.com/mzuidweg).
 
