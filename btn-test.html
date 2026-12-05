@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Button Test</title>
+<style>
+  body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#12151c;color:#e8ebf2}
+  h1{font-size:20px;margin:0 0 4px}
+  p{color:#9aa3b5;font-size:14px;margin:4px 0 12px}
+  button{font-size:17px;padding:14px;border:0;border-radius:12px;background:#2f6df6;color:#fff;width:100%;margin:6px 0}
+  button.sec{background:#2a3040}
+  #big{margin:14px 0;padding:34px 10px;border-radius:16px;background:#1d2230;text-align:center;font-size:28px;font-weight:700;transition:background .15s}
+  #big.hit{background:#00b894}
+  #big small{display:block;font-size:14px;font-weight:400;color:#cfd6e4;margin-top:6px}
+  #log{background:#0b0d12;border-radius:10px;padding:10px;font:12px/1.5 monospace;height:260px;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Nova Button Test</h1>
+<p>Press the button on your tag after connecting. Nothing is sent to the robot.</p>
+
+<button id="connect">1. Connect to button</button>
+<div id="big">Waiting<small id="count">0 presses</small></div>
+<button id="beep" class="sec" disabled>Make the tag beep (test)</button>
+<button id="disc" class="sec" disabled>Disconnect</button>
+<div id="log"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const logEl = $('log');
+const log = m => { logEl.textContent += new Date().toLocaleTimeString() + '  ' + m + '\n'; logEl.scrollTop = logEl.scrollHeight; };
+
+if (!navigator.bluetooth) log('Web Bluetooth is not available in this browser. Use Chrome on Android.');
+
+const SERVICES = [
+  0xffe0, 0xfff0, 0xffe5, 0xfee7, 0x1802, 0x1803, 0x1804, 0x180f, 0x180a, 0x1800, 0x1801,
+  '0000ffe0-0000-1000-8000-00805f9b34fb',
+  'battery_service', 'immediate_alert', 'link_loss', 'tx_power', 'device_information'
+];
+
+let device = null, server = null, presses = 0, alertChar = null;
+
+function hex(dv){ return [...new Uint8Array(dv.buffer)].map(b => b.toString(16).padStart(2,'0')).join(' '); }
+
+function onPress(uuid, dv){
+  presses++;
+  $('count').textContent = presses + (presses === 1 ? ' press' : ' presses');
+  $('big').firstChild.textContent = 'PRESSED';
+  $('big').classList.add('hit');
+  if (navigator.vibrate) navigator.vibrate(80);
+  log('NOTIFY ' + uuid.slice(4,8) + ' value ' + hex(dv));
+  clearTimeout(onPress.t);
+  onPress.t = setTimeout(() => { $('big').firstChild.textContent = 'Waiting'; $('big').classList.remove('hit'); }, 600);
+}
+
+async function connect(){
+  try {
+    log('Scanning... pick your tag in the list');
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
+    log('Chosen: ' + (device.name || '(no name)') + '  ' + device.id.slice(0,8));
+    device.addEventListener('gattserverdisconnected', () => {
+      log('Disconnected');
+      $('beep').disabled = true; $('disc').disabled = true; $('connect').disabled = false;
+    });
+    server = await device.gatt.connect();
+    log('Connected');
+    $('connect').disabled = true; $('disc').disabled = false;
+
+    const services = await server.getPrimaryServices();
+    log('Services found: ' + services.length);
+    let subs = 0;
+    for (const s of services) {
+      log('Service ' + s.uuid.slice(4,8));
+      let chars = [];
+      try { chars = await s.getCharacteristics(); } catch (e) { log('  cannot list: ' + e.message); }
+      for (const c of chars) {
+        const p = c.properties;
+        const flags = ['read','write','writeWithoutResponse','notify','indicate'].filter(k => p[k]).join(',');
+        log('  Char ' + c.uuid.slice(4,8) + '  [' + flags + ']');
+        if (c.uuid.startsWith('00002a06')) { alertChar = c; $('beep').disabled = false; }
+        if (p.notify || p.indicate) {
+          try {
+            await c.startNotifications();
+            c.addEventListener('characteristicvaluechanged', e => onPress(c.uuid, e.target.value));
+            subs++;
+            log('  listening on ' + c.uuid.slice(4,8));
+          } catch (e) { log('  subscribe failed: ' + e.message); }
+        }
+      }
+    }
+    log(subs ? 'Ready. Press the button on the tag now.' : 'No notify channel found. Tell Claude the log above.');
+  } catch (e) {
+    log('Error: ' + e.name + ' - ' + e.message);
+  }
+}
+
+$('connect').onclick = connect;
+$('disc').onclick = () => { if (device && device.gatt.connected) device.gatt.disconnect(); };
+$('beep').onclick = async () => {
+  try { await alertChar.writeValueWithoutResponse(new Uint8Array([2])); log('Beep sent'); }
+  catch (e) { log('Beep failed: ' + e.message); }
+};
+</script>
+</body>
+</html>
