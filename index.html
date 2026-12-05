@@ -55,7 +55,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.0.0-a42</div>
+        <div class="app-version">v.3.0.0-a43</div>
     </div>
 
     </div><!-- /screen-home -->
@@ -382,6 +382,22 @@
         <div class="modal-footer">
             <button class="btn-modal btn-save-as" id="text-modal-cancel">Cancel</button>
             <button class="btn-modal btn-save" id="text-modal-ok">OK</button>
+        </div>
+    </div>
+</div>
+
+<div id="unsaved-modal" class="modal-overlay">
+    <div class="modal" style="height:auto; width:90%; max-width:360px;">
+        <div class="modal-header">
+            <div class="modal-title">Unsaved changes</div>
+            <div class="modal-close" onclick="window.closeUnsaved()">×</div>
+        </div>
+        <div class="modal-body share-body">
+            <p>You changed this drill. Do you want to save the changes or discard them?</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal btn-delete-confirm" style="flex:1" onclick="window.discardFromUnsaved()">Discard</button>
+            <button class="btn-modal btn-save" style="flex:1" onclick="window.saveFromUnsaved()">Save</button>
         </div>
     </div>
 </div>

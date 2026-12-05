@@ -47,10 +47,17 @@ function editorState() {
 
 // X button / tap outside the window: ask first if something was changed
 export function requestCloseEditor() {
-    if (editingDrillKey && editorSnapshot !== null && editorState() !== editorSnapshot
-        && !confirm('Discard your changes to this drill?')) return;
+    if (editingDrillKey && editorSnapshot !== null && editorState() !== editorSnapshot) {
+        document.getElementById('unsaved-modal').classList.add('open');
+        return;
+    }
     closeEditor();
 }
+
+// "Unsaved changes" dialog: keep editing (X / tap outside), save, or discard
+window.closeUnsaved = () => document.getElementById('unsaved-modal').classList.remove('open');
+window.saveFromUnsaved = () => { window.closeUnsaved(); saveDrillChanges(); };
+window.discardFromUnsaved = () => { window.closeUnsaved(); closeEditor(); };
 
 export function closeEditor() {
     editorSnapshot = null;
@@ -728,6 +735,7 @@ window.sendShareCode = async () => {
 // Not included on purpose: the name dialogs (typed text would be lost) and the running-drill screens.
 const BACKDROP_CLOSE = {
     'editor-modal': () => requestCloseEditor(),
+    'unsaved-modal': () => window.closeUnsaved(),
     'download-modal': () => window.closeDownloadModal(),
     'share-confirm-modal': () => window.closeShareConfirm(),
     'share-result-modal': () => window.closeShareResult(),
