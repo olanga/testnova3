@@ -1,5 +1,6 @@
 import { DEFAULT_DRILLS, RPM_MIN, RPM_MAX, SPIN_LIMITS, CATEGORIES, KEYS, MAX_COLLECTIONS } from './constants.js';
 import { showToast } from './utils.js';
+import { clearHistory } from './stats.js';
 import { migrateV2ToV3, makeDefaultCollections, NOVA_COLLECTIONS, BANKS } from './migration.js';
 
 // v3 data: runs once, before anything reads the nova3_* keys below.
@@ -308,6 +309,7 @@ export function resetStats() {
     // The warning dialog is shown before this is called (window.resetStats in main.js).
     appStats.balls = 0; appStats.drills = 0; appStats.seconds = 0;
     localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
+    clearHistory();   // the weekly / monthly training history too
     showToast("Statistics Reset");
     document.dispatchEvent(new CustomEvent('stats-updated'));
 }

@@ -1343,3 +1343,28 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .remote-rows b { min-width: 130px; color: var(--text); }
 .remote-rows span { color: var(--text-light); }
 .set-item:has(> div > .set-sub) { padding-top: 8px; padding-bottom: 8px; }
+
+/* --- Statistics screen (training time history) --- */
+.stat-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat-tile { background: var(--surface); border-radius: 16px; padding: 12px 14px; box-shadow: 0 1px 3px var(--shadow); min-width: 0; }
+.stat-lbl { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-light); }
+.stat-val { font-size: 1.5rem; font-weight: 800; color: var(--text); margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat-sub { font-size: 0.75rem; color: var(--text-light); margin-top: 2px; }
+.stat-sub.up { color: #00a884; }
+.stat-card { background: var(--surface); border-radius: 16px; padding: 14px 12px 12px; box-shadow: 0 1px 3px var(--shadow); margin-top: 12px; }
+.stat-card-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 12px; }
+.stat-card-title { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+.stat-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--bg); }
+.stat-tabs button { border: none; background: transparent; padding: 5px 10px; border-radius: 8px; font: inherit; font-size: 0.75rem; font-weight: 700; color: var(--text-light); cursor: pointer; }
+.stat-tabs button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.stat-chart { display: flex; align-items: flex-end; height: 170px; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.stat-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.stat-col-val { font-size: 0.62rem; font-weight: 700; color: var(--text-light); min-height: 12px; }
+.stat-bar { width: 72%; max-width: 28px; border-radius: 6px 6px 3px 3px; background: var(--primary); opacity: 0.3; }
+.stat-bar.zero { background: var(--card-bg); opacity: 1; }
+.stat-col.now .stat-bar:not(.zero) { opacity: 1; }
+.stat-col-lbl { font-size: 0.66rem; font-weight: 600; color: var(--text-light); height: 14px; line-height: 14px; }
+.stat-col.now .stat-col-lbl { color: var(--text); font-weight: 700; }
+.stat-empty { flex: 1; align-self: center; text-align: center; font-size: 0.85rem; color: var(--text-light); line-height: 1.5; }
+.stat-note { font-size: 0.72rem; color: var(--text-light); margin: 8px 4px 0; }
+.stat-foot { font-size: 0.75rem; color: var(--text-light); margin: 14px 4px 0; line-height: 1.45; }

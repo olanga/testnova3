@@ -3,7 +3,7 @@
 A pretty web client for the Nova S Pro table tennis robot.
 This tool can be used as a replacement for the original app, removing the requirements for server connectivity and user login.
 
-**Version 3 is a complete rework:** drills now live in **collections** that you can create, rename, reorder, share and back up, and a live **session card** shows your training while you are connected.
+**Version 3 is a complete rework:** drills now live in **collections** that you can create, rename, reorder, share and back up, a live **session card** shows your training while you are connected, and the **statistics** show your training time per week and month.
 
 | Home | Collection | Drill editor |
 | :---: | :---: | :---: |
@@ -109,8 +109,22 @@ Open the Settings with the gear icon on the home screen.
   * **Session goal:** training goal in minutes with signal tone, empty or 0 = off (max 999).
   * **Remote button (experimental, off by default):** use a game controller (for example an Xbox Wireless Controller) as a remote. Pair it in the phone's Bluetooth settings first. Any button pauses or resumes a running drill, and skips the countdown. With no drill running nothing happens, and the app page has to stay open and in front. Tested with Chrome on Android.
   * **Debug log:** shows the Bluetooth log at the bottom of the page, useful for bug reports.
-  * **Reset statistics / Factory reset:** both ask for confirmation. Factory reset deletes all your own collections and drills, resets the Nova collections and the statistics.
+  * **Statistics:** your training time per week and month (see below).
+  * **Reset statistics / Factory reset:** both ask for confirmation. Reset statistics sets balls, drills and training time to zero and deletes the training history. Factory reset deletes all your own collections and drills, resets the Nova collections and the statistics.
   * **About:** version, safety notice and link to GitHub.
+
+### 8. Statistics
+
+Open **Settings → Statistics** to see how much you have trained. It works without a robot connection.
+
+| Last 7 days | Last 12 weeks |
+| :---: | :---: |
+| <img src="./images/statistics.png" width="250"> | <img src="./images/statistics-weeks.png" width="250"> |
+
+  * **Tiles:** training time for this week, last week, this month and last month. *This week* is compared with last week (▲ more, ▼ less); the other tiles show the number of training days.
+  * **Chart:** switch between **7 days** (one bar per day, today highlighted) and **12 weeks** (one bar per week, the current week highlighted). The number on a bar is the training time in minutes.
+  * Only the time a drill is really running counts: no countdown, no pause, no test drill. Weeks start on Monday.
+  * The history is saved on the device (in the browser) and starts with this version, so earlier training does not appear. **Reset statistics** and **Factory reset** delete it.
 
 ## CSV format
 

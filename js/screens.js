@@ -12,6 +12,7 @@ import { isRunActive } from './runner.js';
 import { showToast, askText } from './utils.js';
 import { makeSwipeable } from './swipe.js';
 import { updateRemoteUI } from './remote.js';
+import { renderStats } from './stats.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -106,6 +107,7 @@ function show(screen) {
     $('screen-home').classList.toggle('hidden', screen !== 'home');
     $('screen-collection').classList.toggle('hidden', screen !== 'collection');
     $('screen-settings').classList.toggle('hidden', screen !== 'settings');
+    $('screen-stats').classList.toggle('hidden', screen !== 'stats');
     window.scrollTo(0, 0);
 }
 
@@ -205,11 +207,25 @@ export function openSettings(push = true) {
 
 window.openSettings = () => openSettings();
 window.goHomeFromSettings = () => {
+    if (!$('screen-stats').classList.contains('hidden')) { showHome(); history.replaceState(null, ''); return; }
     if (!$('screen-settings').classList.contains('hidden')) window.closeSettings();
 };
 window.closeSettings = () => {
     if (history.state && history.state.settings) history.back();
     else showHome();
+};
+
+// --- Statistics screen (Settings -> Data -> Statistics) ---
+
+export function openStats(push = true) {
+    renderStats();
+    show('stats');
+    if (push) history.pushState({ stats: true }, '');
+}
+window.openStats = () => openStats();
+window.closeStats = () => {
+    if (history.state && history.state.stats) history.back();
+    else openSettings();
 };
 
 window.goHome = () => {
@@ -274,7 +290,8 @@ export function initScreens() {
             history.pushState({ collection: currentCollectionId }, '');
             return;
         }
-        if (e.state && e.state.settings) openSettings(false);
+        if (e.state && e.state.stats) openStats(false);
+        else if (e.state && e.state.settings) openSettings(false);
         else if (id) openCollection(id, false); else showHome();
     });
 

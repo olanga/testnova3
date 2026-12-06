@@ -55,7 +55,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.0.0-a45</div>
+        <div class="app-version">v.3.0.0-a46</div>
     </div>
 
     </div><!-- /screen-home -->
@@ -164,6 +164,7 @@
 
         <div class="set-sec">Data</div>
         <div class="set-grp">
+            <div class="set-item" onclick="window.openStats()">Statistics<span class="chev">›</span></div>
             <div class="set-item" onclick="resetStats()">Reset statistics</div>
             <div class="set-item set-danger" onclick="factoryReset()">Factory reset</div>
         </div>
@@ -174,6 +175,34 @@
         </div>
         <div class="set-version" id="settings-version"></div>
     </div><!-- /screen-settings -->
+
+    <div id="screen-stats" class="hidden">
+        <div class="topbar">
+            <button class="btn-home" onclick="window.closeStats()" aria-label="Back">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
+            </button>
+            <div class="topbar-title"><h1>Statistics</h1></div>
+            <div class="topbar-spacer"></div>
+        </div>
+        <div class="stat-tiles">
+            <div class="stat-tile"><div class="stat-lbl">This week</div><div class="stat-val" id="st-week-val">0 min</div><div class="stat-sub" id="st-week-sub"></div></div>
+            <div class="stat-tile"><div class="stat-lbl">Last week</div><div class="stat-val" id="st-lastweek-val">0 min</div><div class="stat-sub" id="st-lastweek-sub"></div></div>
+            <div class="stat-tile"><div class="stat-lbl">This month</div><div class="stat-val" id="st-month-val">0 min</div><div class="stat-sub" id="st-month-sub"></div></div>
+            <div class="stat-tile"><div class="stat-lbl">Last month</div><div class="stat-val" id="st-lastmonth-val">0 min</div><div class="stat-sub" id="st-lastmonth-sub"></div></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-head">
+                <div class="stat-card-title">Training time</div>
+                <div class="stat-tabs" id="st-tabs">
+                    <button data-mode="days" class="active" onclick="window.setStatsChart('days')">7 days</button>
+                    <button data-mode="weeks" onclick="window.setStatsChart('weeks')">12 weeks</button>
+                </div>
+            </div>
+            <div class="stat-chart" id="st-chart"></div>
+            <div class="stat-note" id="st-chart-note"></div>
+        </div>
+        <div class="stat-foot">Only time when a drill is really running counts (no countdown, no pause). Weeks start on Monday. <b>Reset statistics</b> clears this history too.</div>
+    </div><!-- /screen-stats -->
 
     <input type="file" id="csv-input" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/csv,application/vnd.ms-excel,application/octet-stream" style="display:none" onchange="handleCSVUpload(event)">
     <div id="log" class="log-box"></div>
@@ -331,7 +360,7 @@
             <div class="modal-close" onclick="window.closeResetStats()">×</div>
         </div>
         <div class="modal-body share-body">
-            <p>This sets the total <b>balls, drills and training time</b> shown at the bottom of the home screen back to zero.</p>
+            <p>This sets the total <b>balls, drills and training time</b> shown at the bottom of the home screen back to zero and deletes the <b>training history</b> (Statistics).</p>
             <p>Your drills and collections are not affected.</p>
             <p><b>This cannot be undone.</b> Are you sure?</p>
         </div>

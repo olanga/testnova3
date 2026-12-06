@@ -4,6 +4,7 @@ import { currentDrills, selectedLevel, levelFor, runMode, appStats, setLastPlaye
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { log, showToast, clamp, toggleBodyScroll } from './utils.js';
 import { updateStatsUI, updateLastPlayedHighlight } from './ui.js';
+import { addTrainingSeconds } from './stats.js';
 
 let isRunning = false;
 let isPaused = false;
@@ -78,6 +79,7 @@ function stopActiveClock() {
     activeSince = 0;
     appStats.seconds = (appStats.seconds || 0) + seconds;
     localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
+    addTrainingSeconds(seconds);   // daily history for the Statistics screen
     updateStatsUI();
 }
 
