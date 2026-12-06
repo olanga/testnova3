@@ -11,6 +11,8 @@ let isTestMode = false; // true while the editor's "Test drill" loop is running
 let currentCount = 0;
 let targetCount = 0;
 let remainingTime = 0;
+let awaitingDone = false;   // a sequence was sent and the robot has not reported "done" yet
+let lastBallsCounted = 0;   // balls added to the statistics by the last sequence
 
 // --- Screen Wake Lock: keeps the screen on while a drill is running ---
 let wakeLockSentinel = null;
@@ -44,7 +46,7 @@ export async function releaseWakeLock() {
 
 // The browser drops the lock when the tab is hidden; take it again when visible
 export function handleVisibilityChange() {
-    if (document.visibilityState === 'visible' && isRunning && !isPaused) {
+    if (document.visibilityState === 'visible' && isRunning) {
         requestWakeLock();
     }
 }
@@ -285,6 +287,7 @@ async function runIteration() {
     });
 
     // --- FIX: Only increment BALLS here (not in test mode) ---
+    lastBallsCounted = isTestMode ? 0 : ballsThrown;
     if (!isTestMode) {
         appStats.balls += ballsThrown;
         localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
@@ -293,6 +296,7 @@ async function runIteration() {
     // --------------------------------------
 
     const packet = buildPacket(balls);
+    awaitingDone = true;
     await sendPacket(packet);
 }
 
@@ -306,6 +310,7 @@ export function isRunActive() {
 
 export function handleDone() {
     if(!isRunning) return;
+    awaitingDone = false;
     
     if (!isTestMode && runMode === 'reps' && currentCount >= targetCount) {
         stopRun();
@@ -339,7 +344,16 @@ export function togglePause() {
     } else {
         isPaused = true;
         stopActiveClock();
-        releaseWakeLock();
+        // The screen stays on during a pause (the remote button only works while the page is visible)
+        // A repetition that was interrupted by the pause is played again after RESUME
+        if (awaitingDone && !isTestMode) {
+            awaitingDone = false;
+            if (runMode === 'reps' && currentCount > 0) currentCount--;
+            appStats.balls = Math.max(0, appStats.balls - lastBallsCounted);
+            lastBallsCounted = 0;
+            localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
+            updateStatsUI();
+        }
         ui.btnPause.textContent = "RESUME";
         ui.btnPause.classList.add('pulse-anim');
         clearTimeout(pauseTimer);
@@ -358,6 +372,7 @@ export function stopRun() {
     isRunning = false;
     isPaused = false;
     isTestMode = false;
+    awaitingDone = false;
     releaseWakeLock();
     clearInterval(countdownTimer);
     clearInterval(runTimer);

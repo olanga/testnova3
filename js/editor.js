@@ -4,6 +4,7 @@ import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { showToast, clamp, toggleBodyScroll, askText } from './utils.js';
 import { uploadDrill, SHARE_SERVER_HOST } from './cloud.js';
 import { startTestRun } from './runner.js';
+import { askDeleteDrill } from './ui.js';
 
 // --- Local State ---
 let tempDrillData = null;
@@ -535,22 +536,10 @@ window.performSaveAs = () => {
     showToast(`Saved to ${target.name}`);
 };
 
+// Same delete dialog as swiping a drill in the list; the editor closes after deleting
 window.handleDeleteDrill = () => {
     if (!editingDrillKey || !editingDrillKey.startsWith('cust_')) return;
-    if (!confirm("Delete this drill?")) return;
-
-    const owner = findUserDrill(editingDrillKey);
-    if (owner) {
-        userCustomDrills[owner.collectionId] = userCustomDrills[owner.collectionId].filter(d => d.key !== editingDrillKey);
-    }
-
-    delete currentDrills[editingDrillKey];
-    saveDrillsToStorage();
-    saveCollections();
-
-    closeEditor();
-    showToast("Drill Deleted");
-    document.dispatchEvent(new CustomEvent('drills-updated'));
+    askDeleteDrill(editingDrillKey, () => closeEditor());
 };
 
 window.handleRenameDrill = async () => {

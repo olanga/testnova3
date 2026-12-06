@@ -107,6 +107,7 @@ Open the Settings with the gear icon on the home screen.
   * **Theme:** Standard, Ocean, Forest, Dark.
   * **Countdown:** start delay before a drill, 0-5 seconds (0 = start immediately).
   * **Session goal:** training goal in minutes with signal tone, empty or 0 = off (max 999).
+  * **Remote button (experimental, off by default):** use a game controller (for example an Xbox Wireless Controller) as a remote. Pair it in the phone's Bluetooth settings first. Any button pauses or resumes a running drill, and skips the countdown. With no drill running nothing happens, and the app page has to stay open and in front. Tested with Chrome on Android.
   * **Debug log:** shows the Bluetooth log at the bottom of the page, useful for bug reports.
   * **Reset statistics / Factory reset:** both ask for confirmation. Factory reset deletes all your own collections and drills, resets the Nova collections and the statistics.
   * **About:** version, safety notice and link to GitHub.

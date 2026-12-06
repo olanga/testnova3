@@ -226,28 +226,34 @@ function createButton(container, key, label, allowSort, category) {
 }
 
 let pendingDeleteDrill = null;
+let afterDeleteDrill = null;   // optional: what to do after the drill was deleted (e.g. close the editor)
 
-function askDeleteDrill(key) {
+export function askDeleteDrill(key, onDeleted = null) {
     const owner = findUserDrill(key);
     if (!owner) return;
     pendingDeleteDrill = key;
+    afterDeleteDrill = onDeleted;
     document.getElementById('delete-drill-name').textContent = owner.entry.name;
     document.getElementById('delete-drill-modal').classList.add('open');
 }
 
 window.closeDeleteDrill = () => {
     pendingDeleteDrill = null;
+    afterDeleteDrill = null;
     document.getElementById('delete-drill-modal').classList.remove('open');
 };
 
 window.performDeleteDrill = () => {
     const key = pendingDeleteDrill;
+    const after = afterDeleteDrill;
     const owner = key ? findUserDrill(key) : null;
     window.closeDeleteDrill();
     if (!owner) return;
     const name = owner.entry.name;
     if (!deleteDrill(key)) return;
+    if (after) after();
     renderDrillButtons();
+    document.dispatchEvent(new CustomEvent('drills-updated'));
     showToast(`Deleted ${name}`);
 };
 
