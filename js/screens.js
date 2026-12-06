@@ -11,6 +11,7 @@ import { renderDrillButtons, updateDrillButtonStates, markActiveTheme } from './
 import { isRunActive } from './runner.js';
 import { showToast, askText } from './utils.js';
 import { makeSwipeable } from './swipe.js';
+import { updateRemoteUI } from './remote.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -196,6 +197,7 @@ export function openSettings(push = true) {
     $('settings-version').textContent = document.querySelector('#screen-home .app-version').textContent;
     $('countdown-value').textContent = countdownSeconds;
     $('switch-debug').classList.toggle('on', $('log').style.display === 'block');
+    updateRemoteUI();
     markActiveTheme();
     show('settings');
     if (push) history.pushState({ settings: true }, '');

@@ -376,6 +376,17 @@ export function stopRun() {
     log("Drill Stopped");
 }
 
+// Remote game-controller button (js/remote.js): during the countdown it skips it,
+// during a drill it pauses / resumes. Test drill and no drill: nothing happens.
+// Returns what it did, or null.
+export function remoteButton() {
+    if (isTestMode) return null;
+    if (!ui.overlay.classList.contains('open')) return null;
+    if (!isRunning) { skipCountdown(); return 'skipped'; }
+    togglePause();
+    return isPaused ? 'paused' : 'resumed';
+}
+
 // --- NEW FUNCTION: Skip Countdown ---
 export function skipCountdown() {
     // Only execute if NOT running and overlay IS open (i.e., we are in countdown state)

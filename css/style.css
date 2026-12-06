@@ -1331,3 +1331,15 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .set-item:has(.goal-input) { padding-top: 6px; padding-bottom: 6px; }
 .goal-input:focus { border-color: var(--primary); }
 .goal-input::placeholder { color: var(--text-light); font-weight: 600; opacity: 0.6; }
+
+/* --- Remote button (experimental) --- */
+.remote-card { background: var(--surface); border-radius: 16px; padding: 14px 16px; margin-top: 10px; box-shadow: 0 1px 3px var(--shadow); }
+.remote-card[hidden] { display: none; }
+.remote-state { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 700; color: var(--text); }
+.remote-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-light); opacity: 0.5; }
+.remote-dot.on { background: #00b894; opacity: 1; }
+.remote-rows { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.88rem; }
+.remote-rows div { display: flex; gap: 10px; }
+.remote-rows b { min-width: 130px; color: var(--text); }
+.remote-rows span { color: var(--text-light); }
+.set-item:has(> div > .set-sub) { padding-top: 8px; padding-bottom: 8px; }
