@@ -19,6 +19,8 @@
 <body>
 <h1>Nova Button Test</h1>
 <p>Press the button on your tag after connecting. Nothing is sent to the robot.</p>
+<p><b>Game controller?</b> Pair it in Bluetooth settings, then press any button on this page. Buttons appear in the log.</p>
+<p><b>Selfie remote?</b> Pair it in Android Bluetooth settings first, then press its button on this page. Pressed keys appear in the log below.</p>
 
 <button id="connect">1. Connect to button</button>
 <div id="big">Waiting<small id="count">0 presses</small></div>
@@ -94,6 +96,34 @@ async function connect(){
     log('Error: ' + e.name + ' - ' + e.message);
   }
 }
+
+function keyHit(e){
+  log('KEY ' + e.type + '  key=' + e.key + '  code=' + e.code + '  keyCode=' + e.keyCode);
+  if (e.type === 'keydown') onPress('0000key', new DataView(new ArrayBuffer(1)));
+}
+['keydown','keyup'].forEach(t => window.addEventListener(t, keyHit, true));
+window.addEventListener('contextmenu', e => log('CONTEXTMENU (button sent a long press or click)'));
+window.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && e.pointerType !== 'mouse') log('POINTER ' + e.pointerType); });
+
+const padState = {};
+window.addEventListener('gamepadconnected', e => log('GAMEPAD connected: ' + e.gamepad.id));
+window.addEventListener('gamepaddisconnected', e => log('GAMEPAD disconnected'));
+function pollPads(){
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const g of pads) {
+    if (!g) continue;
+    const prev = padState[g.index] || [];
+    g.buttons.forEach((b, i) => {
+      if (b.pressed && !prev[i]) {
+        log('GAMEPAD button ' + i + ' pressed');
+        onPress('0000pad', new DataView(new ArrayBuffer(1)));
+      }
+    });
+    padState[g.index] = g.buttons.map(b => b.pressed);
+  }
+  requestAnimationFrame(pollPads);
+}
+requestAnimationFrame(pollPads);
 
 $('connect').onclick = connect;
 $('disc').onclick = () => { if (device && device.gatt.connected) device.gatt.disconnect(); };
