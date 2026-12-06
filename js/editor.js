@@ -1,5 +1,5 @@
-import { currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, findUserDrill, makeDrillKey, createCollection, validateCollectionName, COLLECTION_NAME_MAX } from './state.js';
-import { SPIN_LIMITS, RPM_MIN, RPM_MAX, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION } from './constants.js';
+import { currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, findUserDrill, makeDrillKey, createCollection, validateCollectionName, COLLECTION_NAME_MAX, calculateRPMs, reverseCalculate } from './state.js';
+import { SPIN_LIMITS, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION } from './constants.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { showToast, clamp, toggleBodyScroll, askText } from './utils.js';
 import { uploadDrill, SHARE_SERVER_HOST } from './cloud.js';
@@ -112,25 +112,7 @@ export function saveDrillChanges() {
     document.dispatchEvent(new CustomEvent('drills-updated'));
 }
 
-// --- CORE PHYSICS LOGIC ---
-
-function calculateRPMs(speed, spin, type) {
-    const baseSpeed = 970 + (630.5 * speed);
-    const spinFactor = 342 * spin;
-    let top, bot;
-    if (type === 'top') { top = baseSpeed + spinFactor; bot = baseSpeed - spinFactor; } 
-    else { top = baseSpeed - spinFactor; bot = baseSpeed + spinFactor; }
-    return { top: Math.round(clamp(top, RPM_MIN, RPM_MAX)), bot: Math.round(clamp(bot, RPM_MIN, RPM_MAX)) };
-}
-
-function reverseCalculate(top, bot) {
-    const type = top >= bot ? 'top' : 'back';
-    const baseSpeed = (top + bot) / 2;
-    const speedRaw = (baseSpeed - 970) / 630.5;
-    const diff = Math.abs(top - bot) / 2;
-    const spinRaw = diff / 342;
-    return { speed: Math.round(speedRaw * 2) / 2, spin: Math.round(spinRaw * 2) / 2, type: type };
-}
+// Speed / spin <-> motor RPM: calculateRPMs and reverseCalculate come from state.js (one copy for the whole app)
 
 // --- RENDER EDITOR ---
 

@@ -279,24 +279,6 @@ export function saveDrillOrder() {
     saveCollections();
 }
 
-export function saveAsDefault() {
-    if(confirm("Save current settings as your new personal default?")) {
-        localStorage.setItem(KEYS.defaults, JSON.stringify(currentDrills));
-        showToast("Saved as Default");
-    }
-}
-export function resetToDefault() {
-    const hasUserDefault = localStorage.getItem(KEYS.defaults);
-    if(confirm(hasUserDefault ? "Restore saved defaults?" : "Restore factory settings?")) {
-        currentDrills = hasUserDefault ? JSON.parse(hasUserDefault) : JSON.parse(JSON.stringify(DEFAULT_DRILLS));
-        drillOrder = JSON.parse(JSON.stringify(CATEGORIES));
-        normalizeDrills();
-        saveCollections();
-        saveDrillsToStorage();
-        showToast("Restored");
-        document.dispatchEvent(new CustomEvent('drills-updated'));
-    }
-}
 export function factoryReset() {
     // The warning dialog is shown before this is called (window.factoryReset in main.js).
     // Only v3 data is removed (v2 keys on the same origin are not ours to touch).

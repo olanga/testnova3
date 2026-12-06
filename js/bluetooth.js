@@ -175,7 +175,8 @@ function onNotify(e) {
     }
 
     // Drill execution callback
-    if (hex.includes(MSG_DONE)) {
+    // Byte-aligned match only (an even position in the hex text), not across two bytes
+    if (new RegExp('^(?:..)*?' + MSG_DONE).test(hex)) {
         handleDone();
     }
 }
