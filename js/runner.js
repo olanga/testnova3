@@ -50,6 +50,8 @@ export function handleVisibilityChange() {
     if (document.visibilityState === 'visible' && isRunning) {
         requestWakeLock();
     }
+    // The page may be closed or reloaded while it is hidden: save the training time so far
+    if (document.visibilityState === 'hidden') saveRunningTime();
 }
 
 // Timers
@@ -71,6 +73,14 @@ function startActiveClock() {
 // Seconds the drill has been running since the clock was last started (0 when nothing runs)
 export function currentActiveSeconds() {
     return activeSince ? (Date.now() - activeSince) / 1000 : 0;
+}
+
+// Books the training time of a drill that is still running and keeps the clock going.
+// Called when the page is hidden, reloaded or closed, so no training time is lost.
+export function saveRunningTime() {
+    if (!activeSince) return;
+    stopActiveClock();
+    activeSince = Date.now();
 }
 
 function stopActiveClock() {

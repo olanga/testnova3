@@ -51,7 +51,8 @@ import {
     stopRun, 
     togglePause,
     skipCountdown, // <--- ADDED IMPORT
-    handleVisibilityChange
+    handleVisibilityChange,
+    saveRunningTime
 } from './runner.js';
 
 import { downloadDrill } from './cloud.js';
@@ -113,6 +114,8 @@ function setupEventListeners() {
     
     // --- Screen Wake Lock: re-acquire when the tab becomes visible again ---
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    // Reload or close in the middle of a drill: book the training time so far
+    window.addEventListener('pagehide', saveRunningTime);
 
     document.addEventListener('connection-changed', () => {
         updateDrillButtonStates();
