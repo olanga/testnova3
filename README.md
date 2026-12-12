@@ -83,7 +83,7 @@ With **pause 0**, drills without variants, scatter or random order play **withou
 
 Long press a drill to edit it. Each drill is a sequence of balls:
 
-  * **Up to 9 balls** per drill: the robot does not play more. Drills with more balls (for example from an older CSV file) cannot be started until they are shortened.
+  * **Up to 9 active balls** per drill: the robot does not play more (tested: with 10 balls it plays only 8 or 9, with 11 or more it refuses the drill or loses the connection). Switched-off balls and variants do not count. The editor stops adding balls at 9, and a drill with more than 9 active balls (for example from an older CSV file) cannot be started until you delete or switch off balls.
   * **Speed, spin, height, drop point, BPM and reps** for every ball, with the rotation **top** or **back**.
   * **Scatter:** randomizes the drop point of a ball by +/- the scatter value.
   * **+ Variant:** adds a second version of a ball. Each time the drill repeats, one of the variants of that ball is picked at random.
@@ -146,6 +146,7 @@ Footwork;2;Falkenberg;6.5;5;top;40;-7;60;1;1;0;1
 ```
 
   * A collection that does not exist yet is created, up to 50 collections and 100 drills per collection.
+  * **Max. 9 active balls per drill** (`Active` = 1). Longer drills are still imported, but the import message lists them and they cannot be played until they are shortened in the editor.
   * For the Nova collections the level is part of the drill name, for example `Push(B) (Lvl 2)`.
   * Version 2 files (`Set;Ball;Name;Speed;Spin;Type;Height;Drop;BPM;Reps` with the sets A, B, C) can still be imported: they become the collections Custom A, B and C.
 
@@ -160,6 +161,7 @@ Footwork;2;Falkenberg;6.5;5;top;40;-7;60;1;1;0;1
 | **Drop** | Drop point | -10 (left) to 10 (right) | 0.5 |
 | **bpm** | balls/minute | 30 - 90 | 1 |
 | **Reps** | Repetitions | 1 - 200 | 1 |
+| **Balls per drill** | active balls in one drill (robot limit) | 1 - 9 | 1 |
 | **Scatter** | random drop point variation | see editor | - |
 
 ## Disclaimer
