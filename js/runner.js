@@ -17,6 +17,11 @@ let awaitingDone = false;   // a sequence was sent and the robot has not reporte
 // Seamless play: the robot repeats the sequence itself (header "combos" in reps mode,
 // "endless" in time mode). Used with pause 0 for drills without variants, scatter or random order.
 let nativeRun = false;
+// Random order, variants or scatter: the robot still repeats the drill itself, and after the last ball of
+// every repetition the app sends the next repetition's balls with 0x84 ("change running drill", no gap)
+let dynamicRun = false;
+let repEnd = 0;             // ball count (robot's counter in this packet) at which the current repetition ends
+let repIdx = 0;             // repetition of the current packet the robot is playing (0-based)
 let nativeDone = 0;         // reps mode: repetitions finished in earlier packets
 let packetCombos = 0;       // repetitions asked for in the current packet (reps mode)
 let lastCombo = 0;          // repetition (0-based) of the latest ball report in the current packet
@@ -284,17 +289,19 @@ export function beginDrillExecution() {
     }
 
     nativeRun = canRunNative();
+    dynamicRun = nativeRun && (activeDrillRandom
+        || activeDrillParams.some(step => step.length > 1 || Number(step[0][10]) > 0));
     nativeDone = 0;
     countBalls = true;
-    log(nativeRun ? "Seamless: the robot repeats the sequence" : "One packet per repetition");
+    log(!nativeRun ? "One packet per repetition"
+        : dynamicRun ? "Seamless: new balls for every repetition (84)" : "Seamless: the robot repeats the sequence");
 
     runIteration();
 }
 
-// Seamless play needs: pause 0, no random order, one variant per ball, no scatter
+// Seamless play: every drill with pause 0 (random order, variants and scatter via 0x84)
 function canRunNative() {
-    if (isTestMode || runSettings().pause > 0 || activeDrillRandom) return false;
-    return activeDrillParams.every(step => step.length === 1 && !(Number(step[0][10]) > 0));
+    return !isTestMode && !(runSettings().pause > 0);
 }
 
 function showRepsLeft(done) {
@@ -314,7 +321,10 @@ async function sendNative() {
     }
     packetCombos = count;
     lastCombo = 0; packetBalls = 0;
-    const packet = buildPacket(makeBalls(), mode, count);
+    const balls = makeBalls();
+    repIdx = 0;
+    repEnd = balls.throws;
+    const packet = buildPacket(balls, mode, count);
     awaitingDone = true;
     log(mode === 0x03 ? "TX endless" : `TX ${count} repetitions`);
     await sendPacket(packet);
@@ -335,6 +345,27 @@ export function handleBall({ combo, count }) {
         lastCombo = combo;
         showRepsLeft(nativeDone + combo);
     }
+    // Last ball of a repetition: give the robot the balls of the next repetition
+    if (isRunning && !isPaused && dynamicRun && count >= repEnd) {
+        repIdx++;
+        if (runMode !== 'reps' || repIdx < packetCombos) {
+            const next = makeBalls();
+            repEnd += next.throws;
+            sendPacket(buildChange(next)).catch(() => {});
+            log(`TX next repetition (84)`);
+        } else {
+            repEnd = Infinity;   // that was the last repetition of this packet
+        }
+    }
+}
+
+// 0x84: change the running drill. [84, length lo, length hi] + balls (24 bytes each), no mode bytes
+function buildChange(balls) {
+    const u = new Uint8Array(3 + balls.length * 24);
+    const len = balls.length * 24;
+    u[0] = 0x84; u[1] = len & 0xff; u[2] = len >> 8;
+    balls.forEach((b, i) => u.set(b, 3 + i * 24));
+    return u;
 }
 
 function markStopPending() {
@@ -388,6 +419,7 @@ function makeBalls() {
     }
 
     const balls = [];
+    balls.throws = 0;   // balls the robot throws for this repetition (a ball with REPS 3 = 3 throws)
     sequence.forEach((stepOptions, i) => {
         const chosenOption = stepOptions[Math.floor(Math.random() * stepOptions.length)];
         const tempBall = [...chosenOption];
@@ -411,6 +443,8 @@ function makeBalls() {
 
         log(`TX Ball ${i+1}: ${tempBall.join(' ')}`);
         balls.push(packBall(...tempBall));
+        const reps = Number(tempBall[5]);
+        balls.throws += Number.isFinite(reps) && reps > 0 ? reps : 1;
     });
     return balls;
 }
