@@ -13,7 +13,26 @@ let currentCount = 0;
 let targetCount = 0;
 let remainingTime = 0;
 let awaitingDone = false;   // a sequence was sent and the robot has not reported "done" yet
-let lastBallsCounted = 0;   // balls added to the statistics by the last sequence
+
+// Seamless play: the robot repeats the sequence itself (header "combos" in reps mode,
+// "endless" in time mode). Used with pause 0 for drills without variants, scatter or random order.
+let nativeRun = false;
+let nativeDone = 0;         // reps mode: repetitions finished in earlier packets
+let packetCombos = 0;       // repetitions asked for in the current packet (reps mode)
+let lastCombo = 0;          // repetition (0-based) of the latest ball report in the current packet
+let lastPos = 0;            // position in the sequence of the latest ball report
+
+// Ball reports from the robot (one after every ball): statistics count balls really thrown
+let packetBalls = 0;        // balls the robot reported for the current packet
+let countBalls = false;     // true for normal drills (not the editor's test drill)
+let lastBallAt = 0;         // time of the latest ball report
+let doneDelay = 100;        // measured: last ball -> robot's "done" (ms), for the pause correction
+
+// After a stop the robot still reports "done" (sometimes after one more ball).
+// That "done" must not count as the end of the next packet.
+let stopPending = false;
+let stopPendingTimer = null;
+let resumeWait = null;
 
 // --- Screen Wake Lock: keeps the screen on while a drill is running ---
 let wakeLockSentinel = null;
@@ -192,6 +211,8 @@ export function startTestRun(drillSteps, isRandom) {
     isTestMode = true;
     isRunning = true;
     isPaused = false;
+    nativeRun = false;
+    countBalls = false;
 
     toggleBodyScroll(true);
     if (ui.testOverlay) ui.testOverlay.classList.add('open');
@@ -244,12 +265,94 @@ export function beginDrillExecution() {
         ui.display.textContent = targetCount;
         ui.progress.style.transition = 'stroke-dashoffset 0.5s ease';
     }
-    
+
+    nativeRun = canRunNative();
+    nativeDone = 0;
+    countBalls = true;
+    log(nativeRun ? "Seamless: the robot repeats the sequence" : "One packet per repetition");
+
     runIteration();
+}
+
+// Seamless play needs: pause 0, no random order, one variant per ball, no scatter
+function canRunNative() {
+    if (isTestMode || runSettings().pause > 0 || activeDrillRandom) return false;
+    return activeDrillParams.every(step => step.length === 1 && !(Number(step[0][10]) > 0));
+}
+
+function showRepsLeft(done) {
+    ui.display.textContent = Math.max(0, targetCount - done);
+    ui.progress.style.strokeDashoffset = 565 * Math.min(1, done / targetCount);
+}
+
+// One packet for all remaining repetitions (max 255 per packet) or endless in time mode
+async function sendNative() {
+    let mode = 0x03, count = 0;
+    if (runMode === 'reps') {
+        const left = targetCount - nativeDone;
+        if (left <= 0) { stopRun(); return; }
+        mode = 0x01;
+        count = Math.min(255, left);
+        showRepsLeft(nativeDone);
+    }
+    packetCombos = count;
+    lastCombo = 0; lastPos = 0; packetBalls = 0;
+    const packet = buildPacket(makeBalls(), mode, count);
+    awaitingDone = true;
+    log(mode === 0x03 ? "TX endless" : `TX ${count} repetitions`);
+    await sendPacket(packet);
+}
+
+// Repetitions of the current packet that were completely played (for PAUSE / RESUME)
+function combosFinished() {
+    if (!packetBalls) return 0;
+    const last = activeDrillParams.length - 1;
+    const lastReps = Number(activeDrillParams[last][0][5]) || 1;
+    const complete = lastPos === last && lastReps === 1;
+    return Math.min(packetCombos, lastCombo + (complete ? 1 : 0));
+}
+
+// Called by bluetooth.js for every ball report: 00 05 07 00 | seconds | repetition | balls | position
+export function handleBall({ combo, count, pos }) {
+    lastBallAt = Date.now();
+    if (count > packetBalls) {
+        if (countBalls) {
+            appStats.balls += count - packetBalls;
+            localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
+            updateStatsUI();
+        }
+        packetBalls = count;
+    }
+    if (isRunning && !isPaused && nativeRun && runMode === 'reps') {
+        lastCombo = combo;
+        lastPos = pos;
+        showRepsLeft(nativeDone + combo);
+    }
+}
+
+function markStopPending() {
+    stopPending = true;
+    clearTimeout(stopPendingTimer);
+    stopPendingTimer = setTimeout(() => {
+        stopPending = false;
+        if (!isRunning) countBalls = false;
+    }, 1500);
+}
+
+// RESUME / restart: wait for the robot's "done" of the stop first (max 1.2 s)
+function startWhenRobotReady() {
+    if (!stopPending) { runIteration(); return; }
+    clearTimeout(resumeWait);
+    resumeWait = setTimeout(() => {
+        resumeWait = null;
+        stopPending = false;
+        if (isRunning && !isPaused) runIteration();
+    }, 1200);
 }
 
 async function runIteration() {
     if(!isRunning || isPaused) return;
+    if (nativeRun) return sendNative();
 
     if (!isTestMode && runMode === 'reps') {
         const remaining = targetCount - currentCount;
@@ -260,6 +363,14 @@ async function runIteration() {
         currentCount++;
     }
 
+    const packet = buildPacket(makeBalls());
+    packetBalls = 0;
+    awaitingDone = true;
+    await sendPacket(packet);
+}
+
+// The balls of one repetition: random order, one variant per ball, scatter
+function makeBalls() {
     let sequence = activeDrillParams; 
     if (activeDrillRandom) {
         sequence = [...activeDrillParams]; 
@@ -270,7 +381,6 @@ async function runIteration() {
     }
 
     const balls = [];
-    let ballsThrown = 0; // a step with REPS 3 makes the robot throw 3 balls
     sequence.forEach((stepOptions, i) => {
         const chosenOption = stepOptions[Math.floor(Math.random() * stepOptions.length)];
         const tempBall = [...chosenOption];
@@ -294,22 +404,8 @@ async function runIteration() {
 
         log(`TX Ball ${i+1}: ${tempBall.join(' ')}`);
         balls.push(packBall(...tempBall));
-        const reps = Number(tempBall[5]);
-        ballsThrown += Number.isFinite(reps) ? reps : 1;
     });
-
-    // --- FIX: Only increment BALLS here (not in test mode) ---
-    lastBallsCounted = isTestMode ? 0 : ballsThrown;
-    if (!isTestMode) {
-        appStats.balls += ballsThrown;
-        localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
-        updateStatsUI();
-    }
-    // --------------------------------------
-
-    const packet = buildPacket(balls);
-    awaitingDone = true;
-    await sendPacket(packet);
+    return balls;
 }
 
 // Callback from bluetooth.js when robot finishes
@@ -321,15 +417,41 @@ export function isRunActive() {
 }
 
 export function handleDone() {
-    if(!isRunning) return;
+    // The robot's answer to a stop or pause: not the end of a packet
+    if (stopPending) {
+        stopPending = false;
+        clearTimeout(stopPendingTimer);
+        if (!isRunning) countBalls = false;
+        if (resumeWait) {
+            clearTimeout(resumeWait); resumeWait = null;
+            if (isRunning && !isPaused) runIteration();
+        }
+        return;
+    }
+    if(!isRunning) { countBalls = false; return; }
     awaitingDone = false;
+    if (isPaused) return;
+
+    if (nativeRun) {
+        if (runMode === 'reps') {
+            nativeDone += packetCombos;
+            showRepsLeft(nativeDone);
+            if (nativeDone >= targetCount) { stopRun(); return; }
+        }
+        runIteration();   // more than 255 repetitions: next packet (endless ended by itself: start again)
+        return;
+    }
     
     if (!isTestMode && runMode === 'reps' && currentCount >= targetCount) {
         stopRun();
         return;
     }
     
-    const pauseMs = runSettings().pause * 1000;
+    // Pause correction: the robot's "done" and the next packet take about 0.2 s,
+    // so the next packet goes that much earlier (measured "done" delay + 0.1 s)
+    if (lastBallAt && Date.now() - lastBallAt < 3000) doneDelay = clamp(Date.now() - lastBallAt, 0, 400);
+    const pauseSet = runSettings().pause * 1000;
+    const pauseMs = pauseSet > 0 ? Math.max(0, pauseSet - (doneDelay + 100)) : 0;
 
     if (!isPaused) {
          // A repeated "done" notification must not schedule a second iteration
@@ -352,19 +474,19 @@ export function togglePause() {
              ui.progress.style.transition = `stroke-dashoffset ${remainingTime}s linear`;
              ui.progress.style.strokeDashoffset = '565';
         }
-        runIteration(); 
+        startWhenRobotReady();
     } else {
         isPaused = true;
         stopActiveClock();
         // The screen stays on during a pause (the remote button only works while the page is visible)
         // A repetition that was interrupted by the pause is played again after RESUME
-        if (awaitingDone && !isTestMode) {
+        if (awaitingDone) {
+            markStopPending();
             awaitingDone = false;
-            if (runMode === 'reps' && currentCount > 0) currentCount--;
-            appStats.balls = Math.max(0, appStats.balls - lastBallsCounted);
-            lastBallsCounted = 0;
-            localStorage.setItem(KEYS.stats, JSON.stringify(appStats));
-            updateStatsUI();
+            if (!isTestMode && runMode === 'reps') {
+                if (nativeRun) nativeDone += combosFinished();
+                else if (currentCount > 0) currentCount--;
+            }
         }
         ui.btnPause.textContent = "RESUME";
         ui.btnPause.classList.add('pulse-anim');
@@ -384,7 +506,9 @@ export function stopRun() {
     isRunning = false;
     isPaused = false;
     isTestMode = false;
+    if (awaitingDone) markStopPending();   // the robot still answers with "done"
     awaitingDone = false;
+    clearTimeout(resumeWait); resumeWait = null;
     releaseWakeLock();
     clearInterval(countdownTimer);
     clearInterval(runTimer);
@@ -435,11 +559,12 @@ function formatTime(s) {
     return `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`;
 }
 
-function buildPacket(balls) {
+// Header: 0x81, length, mode (01 = repetitions, 03 = endless), repetitions, mirror 0, order 0
+function buildPacket(balls, mode = 0x01, count = 1) {
     const b = new ArrayBuffer(7 + balls.length*24);
     const v = new DataView(b);
     v.setUint8(0, 0x81); v.setUint16(1, 4+balls.length*24, true);
-    v.setUint8(3, 1); v.setUint16(4, 1, true); v.setUint8(6, 0);
+    v.setUint8(3, mode); v.setUint8(4, count); v.setUint8(5, 0); v.setUint8(6, 0);
     const u = new Uint8Array(b);
     let off = 7;
     balls.forEach(ba => { u.set(ba, off); off+=24; });
