@@ -121,4 +121,6 @@ export const KEYS = {
 };
 
 export const MAX_COLLECTIONS = 50;
+// The robot plays at most 9 balls per drill (tested: 10 balls -> only 8 or 9 played, 11 -> error, 15+ -> disconnect)
+export const MAX_BALLS = 9;
 export const MAX_DRILLS_PER_COLLECTION = 100;

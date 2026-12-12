@@ -139,6 +139,11 @@ function onNotify(e) {
     return;
   }
 
+  // Never show the robot's serial number: mask it in the version answer (bytes 7.., length in byte 4)
+  if (b[1] === 0x01 && b.length > 7) {
+    const n = Math.min(b[4], b.length - 7);
+    for (let i = 0; i < n; i++) b[7 + i] = 0x2a;   // '*'
+  }
   const d = describe(b);
   log(`RX ${b.length} B: ${hex(b)}  · ${d}`);
   if (b[1] === 0x01 && b.length > 4 && !firmware) firmware = d;
@@ -268,7 +273,7 @@ function card(group, t) {
 // ---------------- Tests ----------------
 const A = [
   { id: 'A1', title: 'Version info (opcode 01)', tag: 'safe',
-    what: 'Sends <code>01 00 00</code>. smee: returns serial number and firmware version.',
+    what: 'Sends <code>01 00 00</code>. Returns serial number (masked here), hardware and firmware version.',
     watch: 'the answer text (serial, firmware). Nothing should move.',
     actions: { run: () => { if (!startTest(A[0])) return; send([1, 0, 0], 'version'); endAfter(2000); } } },
   { id: 'A2', title: 'Device status (opcode 02)', tag: 'safe',

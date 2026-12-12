@@ -1,4 +1,4 @@
-import { KEYS } from './constants.js';
+import { KEYS, MAX_BALLS } from './constants.js';
 import { currentDrills, selectedLevel, levelFor, runMode, appStats, setLastPlayed, countdownSeconds,
          currentCollectionId, getCollectionSettings } from './state.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
@@ -145,6 +145,11 @@ export function startDrillSequence(drillName) {
         document.querySelectorAll('.btn-drill').forEach(b => b.classList.remove('running'));
         return;
     }
+    if (executableSteps.length > MAX_BALLS) {
+        showToast(tooManyBalls(executableSteps.length));
+        document.querySelectorAll('.btn-drill').forEach(b => b.classList.remove('running'));
+        return;
+    }
     
     activeDrillParams = executableSteps;
     activeDrillRandom = !!currentDrills[drillName].random;
@@ -194,6 +199,10 @@ export function startDrillSequence(drillName) {
     }, 1000);
 }
 
+function tooManyBalls(n) {
+    return `This drill has ${n} balls. The robot plays at most ${MAX_BALLS} - please shorten it in the editor`;
+}
+
 // --- TEST DRILL: plays the drill from the editor endlessly until STOP ---
 export function startTestRun(drillSteps, isRandom) {
     const executableSteps = drillSteps.filter(step => {
@@ -203,6 +212,10 @@ export function startTestRun(drillSteps, isRandom) {
 
     if (executableSteps.length === 0) {
         showToast("No active balls to test");
+        return;
+    }
+    if (executableSteps.length > MAX_BALLS) {
+        showToast(tooManyBalls(executableSteps.length));
         return;
     }
 

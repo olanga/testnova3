@@ -83,6 +83,7 @@ With **pause 0**, drills without variants, scatter or random order play **withou
 
 Long press a drill to edit it. Each drill is a sequence of balls:
 
+  * **Up to 9 balls** per drill: the robot does not play more. Drills with more balls (for example from an older CSV file) cannot be started until they are shortened.
   * **Speed, spin, height, drop point, BPM and reps** for every ball, with the rotation **top** or **back**.
   * **Scatter:** randomizes the drop point of a ball by +/- the scatter value.
   * **+ Variant:** adds a second version of a ball. Each time the drill repeats, one of the variants of that ball is picked at random.

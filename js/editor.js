@@ -1,5 +1,5 @@
 import { currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, findUserDrill, makeDrillKey, createCollection, validateCollectionName, COLLECTION_NAME_MAX, calculateRPMs, reverseCalculate } from './state.js';
-import { SPIN_LIMITS, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION } from './constants.js';
+import { SPIN_LIMITS, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION, MAX_BALLS } from './constants.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { showToast, clamp, toggleBodyScroll, askText } from './utils.js';
 import { uploadDrill, SHARE_SERVER_HOST } from './cloud.js';
@@ -162,7 +162,7 @@ function renderEditor() {
 
         // Duplicate/Next Step Button (Header)
         const plusBtn = `
-            <button class="btn-add-opt" title="Duplicate Ball" onclick="window.handleAddSequenceStep(${stepIndex})">
+            <button class="btn-add-opt" title="Duplicate Ball" onclick="window.handleAddSequenceStep(${stepIndex})" ${tempDrillData.length >= MAX_BALLS ? 'disabled' : ''}>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -278,6 +278,7 @@ function renderEditor() {
     });
 
     // --- NEW: Add Button at Bottom of Sequence ---
+    const atLimit = tempDrillData.length >= MAX_BALLS;
     const addZone = document.createElement('div');
     addZone.className = 'swap-zone';
     addZone.style.margin = "-10px 0 20px 0"; 
@@ -285,13 +286,24 @@ function renderEditor() {
         <button class="btn-swap" 
                 style="color:var(--primary); border-color:var(--primary); width:32px; height:32px;" 
                 onclick="window.handleAddSequenceStep(${tempDrillData.length - 1})" 
-                title="Add New Ball">
+                title="Add New Ball" ${atLimit ? 'disabled' : ''}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
         </button>`;
     modalBody.appendChild(addZone);
+
+    // The robot plays at most 9 balls per drill
+    if (atLimit) {
+        const note = document.createElement('div');
+        note.className = 'ball-limit-note';
+        const over = tempDrillData.length - MAX_BALLS;
+        note.textContent = over > 0
+            ? `This drill has ${tempDrillData.length} balls, the robot plays at most ${MAX_BALLS}. Delete or switch off ${over} ball${over === 1 ? '' : 's'}.`
+            : `The robot plays at most ${MAX_BALLS} balls per drill.`;
+        modalBody.appendChild(note);
+    }
 }
 
 // --- HANDLERS ---
@@ -378,6 +390,7 @@ window.handleToggleBallActive = (stepIdx) => {
 };
 
 window.handleAddSequenceStep = (sourceStepIndex) => {
+    if (tempDrillData.length >= MAX_BALLS) { showToast(`The robot plays at most ${MAX_BALLS} balls per drill`); return; }
     const fullStepClone = JSON.parse(JSON.stringify(tempDrillData[sourceStepIndex]));
     tempDrillData.splice(sourceStepIndex + 1, 0, fullStepClone);
     renderEditor();
