@@ -3,105 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Protocol Test</title>
+<title>Nova Protocol Lab</title>
 <style>
-  body{margin:0;padding:16px;font-family:system-ui,-apple-system,sans-serif;background:#12151c;color:#e8ebf2;max-width:560px}
-  h1{font-size:20px;margin:0 0 4px}
-  h2{font-size:15px;margin:18px 0 6px;color:#ffb199}
-  p{color:#9aa3b5;font-size:13px;margin:4px 0 10px;line-height:1.4}
-  button{font-size:16px;padding:12px;border:0;border-radius:12px;background:#2f6df6;color:#fff;width:100%;margin:5px 0;font-weight:600}
-  button:disabled{opacity:.4}
-  button.stop{background:#d63031;font-size:20px;padding:16px}
+  :root{--bg:#12151c;--card:#1b202b;--line:#2c3342;--text:#e8ebf2;--muted:#9aa3b5;--acc:#ff8a65;--ok:#36d399;--err:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);max-width:640px}
+  h1{font-size:21px;margin:0 0 4px}
+  h2{font-size:15px;margin:22px 0 8px;color:var(--acc);text-transform:uppercase;letter-spacing:.5px}
+  p{color:var(--muted);font-size:13px;margin:4px 0 8px;line-height:1.45}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+  .card h3{font-size:15px;margin:0 0 4px}
+  .card .watch{font-size:12.5px;color:#cfd6e4;margin:6px 0}
+  .card .watch b{color:var(--acc)}
+  button{font:inherit;font-size:15px;padding:11px 12px;border:0;border-radius:11px;background:#2f6df6;color:#fff;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.35}
   button.sec{background:#2a3040}
+  button.warn{background:#a8452c}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .btns button{flex:1 1 auto}
   .row{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}
   .row label{flex:1}
-  input,select{font-size:16px;padding:8px;border-radius:8px;border:1px solid #39404f;background:#1d2230;color:#fff;width:110px}
-  #status{padding:8px 12px;border-radius:10px;background:#1d2230;font-size:14px;margin:8px 0}
+  input,select,textarea{font:inherit;font-size:15px;padding:8px;border-radius:9px;border:1px solid #39404f;background:#11151d;color:#fff}
+  input.n{width:90px}
+  textarea{width:100%;min-height:44px;font-size:13.5px;margin-top:8px}
+  .res{font:12px/1.45 ui-monospace,monospace;background:#0b0d12;border-radius:9px;padding:8px;margin-top:8px;white-space:pre-wrap;display:none}
+  .res.show{display:block}
+  #status{padding:9px 12px;border-radius:10px;background:var(--card);font-size:14px;margin:8px 0}
   #status.ok{background:#0e3b30;color:#7ef0c7}
-  #result{padding:10px 12px;border-radius:10px;background:#1d2230;font-size:14px;margin:8px 0;white-space:pre-wrap;line-height:1.5}
-  #log{background:#0b0d12;border-radius:10px;padding:10px;font:11.5px/1.45 ui-monospace,monospace;height:300px;overflow:auto;white-space:pre-wrap}
+  #stop{position:sticky;top:8px;z-index:5;width:100%;background:#d63031;font-size:20px;padding:14px;margin:6px 0 4px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #log{background:#0b0d12;border-radius:10px;padding:10px;font:11.5px/1.45 ui-monospace,monospace;height:260px;overflow:auto;white-space:pre-wrap}
+  .adv{border-color:#6b3a2c}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:7px;background:#2a3040;color:#cfd6e4;margin-left:6px;vertical-align:middle}
 </style>
 </head>
 <body>
-<h1>Nova Protocol Test</h1>
-<p>Tests the header field "number of combos" and endless mode. Not part of the app. Keep the area in front of the robot clear.</p>
+<h1>Nova Protocol Lab</h1>
+<p>Test suite for the Nova S Pro Bluetooth protocol, to confirm and extend the wiki. Not part of the app: close the Nova app first. Keep the area in front of the robot clear. Every test logs what was sent and everything the robot answers. Write what you saw into the box under each test, then export the report at the bottom.</p>
 
 <button id="connect">Connect robot</button>
 <div id="status">Not connected</div>
+<button id="stop">STOP</button>
 
-<h2>Ball</h2>
-<div class="row"><label>Sequence</label>
-  <select id="seq"><option value="1">1 ball (middle)</option><option value="2">2 balls (left, right)</option></select></div>
-<div class="row"><label>BPM (30-90)</label><input id="bpm" type="number" value="60" min="30" max="90"></div>
-<p>Ball: speed 4, topspin 2, height 40. With 2 balls: drop -5 then +5.</p>
+<h2>A · Information (no balls)</h2>
+<div id="grpA"></div>
+<h2>B · Header fields</h2>
+<div id="grpB"></div>
+<h2>C · Control during a drill</h2>
+<div id="grpC"></div>
+<h2>D · Advanced: unknown commands</h2>
+<div id="grpD"></div>
 
-<h2>Test 1 · Combos (header byte 4)</h2>
-<div class="row"><label>Number of combos (1-255)</label><input id="combos" type="number" value="10" min="1" max="255"></div>
-<button id="t1" disabled>Start test 1</button>
-<p>One packet, mode 01, byte 4 = combos. Count the balls and watch for gaps. The log shows every message from the robot, so we see whether "done" comes once or after every combo.</p>
+<h2>Report</h2>
+<p>Collects every test you ran: what was sent, the robot's answers (ball reports summarised) and your notes. Copy it and send it to Claude, or paste it into the wiki.</p>
+<div class="btns"><button id="report">Copy report</button><button class="sec" id="share">Share report</button></div>
+<textarea id="reportBox" readonly placeholder="The report appears here" style="min-height:120px;display:none"></textarea>
 
-<h2>Test 2 · Endless (mode 03)</h2>
-<div class="row"><label>Stop after (seconds, 0 = manual)</label><input id="secs" type="number" value="10" min="0" max="600"></div>
-<button id="t2" disabled>Start test 2</button>
-<p>One packet, mode 03, byte 4 = 0. The page sends Stop after the time, or press STOP.</p>
-
-<h2>Compare · Today's app method</h2>
-<button id="t0" disabled>Start: 1 combo per packet, resend on "done" (10 s)</button>
-
-<button id="stop" class="stop">STOP</button>
-
-<div id="result">No test run yet.</div>
-<button class="sec" id="copy">Copy log</button>
+<h2>Log</h2>
+<div class="btns"><button class="sec" id="clearlog">Clear log</button></div>
 <div id="log"></div>
 
 <script type="module">
-import { SERVICE_UUID, UUID_S, UUID_N, UUID_W, SALT, MSG_DONE } from './js/constants.js';
+import { SERVICE_UUID, UUID_S, UUID_N, UUID_W, SALT } from './js/constants.js';
 import { MD5 } from './js/utils.js';
 
 const $ = id => document.getElementById(id);
+const hex = a => [...a].map(b => b.toString(16).padStart(2, '0')).join(' ');
 let t0 = performance.now();
-const ms = () => Math.round(performance.now() - t0);
+const now = () => Math.round(performance.now() - t0);
 function log(m) {
-  const line = `${String(ms()).padStart(7)} ms  ${m}`;
-  $('log').textContent += line + '\n';
+  $('log').textContent += `${String(now()).padStart(7)} ms  ${m}\n`;
   $('log').scrollTop = $('log').scrollHeight;
 }
 
-let device = null, writeChar = null, hs = 'off';
+// ---------------- Bluetooth ----------------
+let writeChar = null, hs = 'off', firmware = '';
 let writeLock = Promise.resolve();
-function send(data, label) {
+function send(data, label = '') {
   const arr = new Uint8Array(data);
+  if (current) current.sent.push({ t: now(), h: hex(arr), label });
   writeLock = writeLock.then(async () => {
     try {
       if (writeChar.properties.write && writeChar.writeValueWithResponse) await writeChar.writeValueWithResponse(arr);
       else await writeChar.writeValueWithoutResponse(arr);
-      if (label) log(`TX ${label} (${arr.length} B): ${hex(arr).slice(0, 14)}...`);
-    } catch (e) { log('TX error: ' + e.message); }
+      if (hs === 'ready') log(`TX ${label ? label + ' ' : ''}(${arr.length} B): ${hex(arr).slice(0, 62)}${arr.length > 21 ? ' ...' : ''}`);
+    } catch (e) {
+      log('TX error: ' + e.message);
+      if (current) current.errors.push(e.message);
+    }
   });
   return writeLock;
 }
-const hex = a => [...a].map(b => b.toString(16).padStart(2, '0')).join('');
+const STOP = [0x80, 1, 0, 1];
 
-// --- Test state ---
-let test = null;          // { name, start, dones: [], timer, resend }
-function finish(reason) {
-  if (!test) return;
-  clearTimeout(test.timer); clearTimeout(test.idle);
-  const dur = (performance.now() - test.start) / 1000;
-  const d = test.dones.map(t => (t / 1000).toFixed(2) + ' s').join(', ') || 'none';
-  $('result').textContent =
-    `${test.name}\nEnded: ${reason} after ${dur.toFixed(1)} s\n"Done" messages: ${test.dones.length}\nAt: ${d}\n` +
-    (test.packets ? `Packets sent: ${test.packets}\n` : '') +
-    `\nPlease note how many balls you counted.`;
-  log(`--- ${test.name} ended (${reason}) ---`);
-  test = null;
+const STATUS = { 0: 'uninitialised / standby?', 1: 'initialising?', 2: 'ready after connect', 3: 'idle', 4: 'running', 5: 'finished / stopping', 6: '?', 7: '?', 8: 'error?', 9: 'busy?' };
+function describe(b) {
+  if (b.length >= 11 && b[1] === 0x05) {
+    return `ball report: ball ${b[8] | b[9] << 8}, repetition ${b[6] | b[7] << 8} (0-based), position ${b[10]}, field4-5=${b[4] | b[5] << 8}`;
+  }
+  const st = b[0] === 0 ? 'ok' : (b[0] === 1 ? 'ERROR' : `status ${b[0]}`);
+  if (b.length >= 7 && b[1] === 0x02) return `${st}, device status ${b[4]} (${STATUS[b[4]] || '?'}), bytes 5-6: ${hex(b.slice(5))}`;
+  if (b[1] === 0x01 && b.length > 4) {
+    const txt = new TextDecoder().decode(b.slice(4)).replace(/[^\x20-\x7e]/g, '·');
+    return `${st}, version info: "${txt}"`;
+  }
+  const len = b.length >= 4 ? (b[2] | b[3] << 8) : 0;
+  return `${st}, answer to opcode ${b[1] !== undefined ? b[1].toString(16).padStart(2, '0') : '?'}, length field ${len}`;
 }
 
 function onNotify(e) {
   const dv = e.target.value;
   const buf = dv.buffer.slice(dv.byteOffset, dv.byteOffset + dv.byteLength);
-  const bytes = new Uint8Array(buf);
-  const h = hex(bytes);
+  const b = new Uint8Array(buf);
 
   if (hs === 'handshake') {
     const str = new TextDecoder().decode(buf);
@@ -122,36 +134,29 @@ function onNotify(e) {
   if (hs === 'auth_3') {
     send([0x80, 1, 0, 0]); hs = 'ready';
     $('status').textContent = 'Connected - ready'; $('status').className = 'ok';
-    ['t0', 't1', 't2'].forEach(id => $(id).disabled = false);
+    document.querySelectorAll('button[data-needs]').forEach(x => x.disabled = false);
     log('Robot ready');
     return;
   }
 
-  const isDone = new RegExp('^(?:..)*?' + MSG_DONE).test(h);
-  const since = test ? `  (+${Math.round(performance.now() - test.start)} ms in test)` : '';
-  log(`RX ${bytes.length} B: ${h}${isDone ? '  <== DONE' : ''}${since}`);
-  if (isDone && test) {
-    test.dones.push(performance.now() - test.start);
-    if (test.resend) {
-      // Today's app method: next packet right after "done" (the 10 s timer sends Stop)
-      send(test.resend, 'next combo'); test.packets++;
-    } else if (test.combos) {
-      // Combos test: ends when every combo reported "done", or 4 s after the last "done"
-      if (test.dones.length >= test.combos) { finish('all combos reported done'); return; }
-      clearTimeout(test.idle);
-      test.idle = setTimeout(() => finish('no further "done" for 4 s'), 4000);
-    }
+  const d = describe(b);
+  log(`RX ${b.length} B: ${hex(b)}  · ${d}`);
+  if (b[1] === 0x01 && b.length > 4 && !firmware) firmware = d;
+  if (current) {
+    current.rx.push({ t: now(), h: hex(b), d, b: [...b] });
+    if (current.onRx) current.onRx(b);
   }
 }
 
 $('connect').onclick = async () => {
-  if (!navigator.bluetooth) { log('No Web Bluetooth in this browser (Chrome on Android, Bluefy on iPhone)'); return; }
+  if (!navigator.bluetooth) { log('No Web Bluetooth here (use Chrome on Android, Bluefy on iPhone)'); return; }
   try {
     t0 = performance.now();
-    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE_UUID] }], optionalServices: [UUID_S] });
+    const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE_UUID] }], optionalServices: [UUID_S] });
     device.addEventListener('gattserverdisconnected', () => {
       hs = 'off'; $('status').textContent = 'Disconnected'; $('status').className = '';
-      ['t0', 't1', 't2'].forEach(id => $(id).disabled = true); log('Disconnected'); finish('disconnected');
+      document.querySelectorAll('button[data-needs]').forEach(x => x.disabled = true);
+      log('Disconnected'); endTest('disconnected');
     });
     const server = await device.gatt.connect();
     const svc = await server.getPrimaryService(UUID_S);
@@ -165,88 +170,244 @@ $('connect').onclick = async () => {
   } catch (e) { log('Connect error: ' + e.message); }
 };
 
-// --- Ball and packet ---
-function packBall(top, bot, height, drop, freq, reps) {
-  const b = new ArrayBuffer(24), v = new DataView(b);
+// ---------------- Balls and packets ----------------
+// Gentle test ball: speed 4, topspin 2, height 40, 60 BPM unless changed
+function ball({ drop = 0, bpm = 60, speed = 4, spin = 2, height = 40, reps = 1 } = {}) {
   const c = (x, a, z) => Math.min(z, Math.max(a, x));
+  const top = Math.round(970 + 630.5 * speed + 342 * spin), bot = Math.round(970 + 630.5 * speed - 342 * spin);
+  const freq = Math.round((c(bpm, 30, 90) - 30) / 0.6);
+  const ab = new ArrayBuffer(24), v = new DataView(ab);
   v.setUint32(0, c(top, 400, 7500), true);
   v.setUint32(4, c(bot, 400, 7500), true);
   v.setFloat32(8, (c(height, -50, 100) + 50) / 150 * 50 - 20, true);
   v.setFloat32(12, (c(drop, -10, 10) + 10) / 20 * 44 - 22, true);
   v.setFloat32(16, c(freq, 0, 100) / 100 + 0.5, true);
   v.setUint32(20, reps, true);
-  return new Uint8Array(b);
+  return new Uint8Array(ab);
 }
-function balls() {
-  const bpm = Math.min(90, Math.max(30, Number($('bpm').value) || 60));
-  const freq = Math.round((bpm - 30) / 0.6);
-  const speed = 4, spin = 2;
-  const top = Math.round(970 + 630.5 * speed + 342 * spin), bot = Math.round(970 + 630.5 * speed - 342 * spin);
-  return $('seq').value === '2'
-    ? [packBall(top, bot, 40, -5, freq, 1), packBall(top, bot, 40, 5, freq, 1)]
-    : [packBall(top, bot, 40, 0, freq, 1)];
+// 0x81: [81, len lo, len hi(byte 2), mode, count, byte5, byte6] + balls. byte2 can be forced for the test
+function drill(balls, { mode = 1, count = 1, b5 = 0, b6 = 0, b2 = null } = {}) {
+  const len = 4 + balls.length * 24;
+  const u = new Uint8Array(7 + balls.length * 24);
+  u[0] = 0x81; u[1] = len & 0xff; u[2] = b2 === null ? (len >> 8) : b2;
+  u[3] = mode; u[4] = count; u[5] = b5; u[6] = b6;
+  balls.forEach((x, i) => u.set(x, 7 + i * 24));
+  return u;
 }
-// Header: 0x81, length (2 bytes LE as in the app), mode, count, mirror=0, order=0
-function packet(mode, count) {
-  const bs = balls();
-  const u = new Uint8Array(7 + bs.length * 24);
-  const v = new DataView(u.buffer);
-  v.setUint8(0, 0x81);
-  v.setUint16(1, 4 + bs.length * 24, true);
-  v.setUint8(3, mode);
-  v.setUint8(4, count);
-  v.setUint8(5, 0);
-  v.setUint8(6, 0);
-  bs.forEach((b, i) => u.set(b, 7 + i * 24));
+// 0x84 (change running drill): [84, len lo, len hi] + balls, no mode bytes (as recorded by smee)
+function change(balls) {
+  const len = balls.length * 24;
+  const u = new Uint8Array(3 + len);
+  u[0] = 0x84; u[1] = len & 0xff; u[2] = len >> 8;
+  balls.forEach((x, i) => u.set(x, 3 + i * 24));
   return u;
 }
 
-function startTest(name, extra) {
-  if (hs !== 'ready') return;
-  if (test) finish('new test');
-  test = { name, start: performance.now(), dones: [], packets: 0, ...extra };
-  $('result').textContent = `${name} running...`;
-  log(`--- ${name} ---`);
+// ---------------- Test framework ----------------
+let current = null;
+const results = {};   // id -> { title, sent, rx, errors, note, summary }
+function startTest(t) {
+  if (hs !== 'ready') { log('Not connected'); return false; }
+  endTest('next test started');
+  current = { id: t.id, title: t.title, start: now(), sent: [], rx: [], errors: [], onRx: null, summary: '' };
+  log(`===== ${t.id} ${t.title} =====`);
+  return true;
+}
+function endTest(reason) {
+  if (!current) return;
+  clearTimeout(current.timer);
+  const c = current; current = null;
+  c.reason = reason;
+  results[c.id] = { ...c, note: $('note-' + c.id) ? $('note-' + c.id).value : '' };
+  const box = $('res-' + c.id);
+  if (box) { box.textContent = summarise(c); box.classList.add('show'); }
+  log(`===== ${c.id} ended (${reason}) =====`);
+}
+function summarise(c) {
+  const balls = c.rx.filter(r => r.b[1] === 0x05 && r.b.length >= 11);
+  const other = c.rx.filter(r => !(r.b[1] === 0x05 && r.b.length >= 11));
+  let s = `Ended: ${c.reason}\nSent:\n` + c.sent.map(x => `  ${x.label ? x.label + ': ' : ''}${x.h}`).join('\n');
+  s += `\nAnswers (${other.length}, ball reports not listed):\n` + other.map(r => `  +${r.t - c.start} ms  ${r.h}  · ${r.d}`).join('\n');
+  if (balls.length) {
+    const first = balls[0].t - c.start, last = balls[balls.length - 1].t - c.start;
+    const gaps = balls.slice(1).map((r, i) => r.t - balls[i].t);
+    s += `\nBall reports: ${balls.length}, first +${first} ms, last +${last} ms` +
+         (gaps.length ? `, interval ${Math.min(...gaps)}-${Math.max(...gaps)} ms` : '');
+    // order of positions per repetition
+    const reps = {};
+    balls.forEach(r => { const k = r.b[6] | r.b[7] << 8; (reps[k] = reps[k] || []).push(r.b[10]); });
+    s += `\nPositions per repetition: ` + Object.keys(reps).map(k => `[${reps[k].join(',')}]`).join(' ');
+  }
+  if (c.errors.length) s += `\nWrite errors: ${c.errors.join('; ')}`;
+  if (c.summary) s += `\n${c.summary}`;
+  return s;
+}
+// Ends a test when the robot reports "finished" (status 5), or after a safety time
+function endOnFinish(ms) {
+  current.onRx = (b) => { if (b[1] === 0x02 && b[4] === 5) { const c = current; setTimeout(() => { if (current === c) endTest('robot finished'); }, 400); } };
+  current.timer = setTimeout(() => { send(STOP, 'safety stop'); setTimeout(() => endTest('safety stop'), 800); }, ms);
+}
+// Info commands: collect answers for 2 s
+function endAfter(ms) { const c = current; current.timer = setTimeout(() => { if (current === c) endTest('time'); }, ms); }
+
+function card(group, t) {
+  const el = document.createElement('div');
+  el.className = 'card' + (group === 'grpD' ? ' adv' : '');
+  el.innerHTML = `<h3>${t.id} · ${t.title}${t.tag ? `<span class="tag">${t.tag}</span>` : ''}</h3>
+    <p>${t.what}</p>
+    <div class="watch"><b>Watch:</b> ${t.watch}</div>
+    ${t.controls || ''}
+    <div class="btns">${(t.buttons || [{ k: 'run', label: 'Run' }]).map(b =>
+      `<button data-needs data-k="${b.k}" class="${b.cls || ''}" disabled>${b.label}</button>`).join('')}</div>
+    <textarea id="note-${t.id}" placeholder="Your observation (what did the robot do?)"></textarea>
+    <div class="res" id="res-${t.id}"></div>`;
+  el.querySelectorAll('button[data-k]').forEach(btn => btn.onclick = () => t.actions[btn.dataset.k](el));
+  $(group).appendChild(el);
 }
 
-$('t1').onclick = () => {
-  const n = Math.min(255, Math.max(1, Math.round(Number($('combos').value) || 10)));
-  startTest(`Test 1: ${n} combos, ${$('seq').value} ball(s), ${$('bpm').value} BPM`, { combos: n });
-  send(packet(0x01, n), `combos=${n}`);
-  test.packets = 1;
-  // Safety net: stop after the expected time + 15 s if nothing else ends the test
-  const bpm = Number($('bpm').value) || 60;
-  const expected = n * Number($('seq').value) * 60 / bpm;
-  test.timer = setTimeout(() => { send([0x80, 1, 0, 1], 'stop'); finish('safety stop'); }, (expected + 15) * 1000);
-  log(`Expected about ${expected.toFixed(1)} s of play`);
-};
+// ---------------- Tests ----------------
+const A = [
+  { id: 'A1', title: 'Version info (opcode 01)', tag: 'safe',
+    what: 'Sends <code>01 00 00</code>. smee: returns serial number and firmware version.',
+    watch: 'the answer text (serial, firmware). Nothing should move.',
+    actions: { run: () => { if (!startTest(A[0])) return; send([1, 0, 0], 'version'); endAfter(2000); } } },
+  { id: 'A2', title: 'Device status (opcode 02)', tag: 'safe',
+    what: 'Sends <code>02 00 00</code> while idle.', watch: 'the status number. Nothing should move.',
+    actions: { run: () => { if (!startTest(A[1])) return; send([2, 0, 0], 'status'); endAfter(2000); } } },
+  { id: 'A3', title: 'Heartbeat (opcode 83)', tag: 'safe?',
+    what: 'Sends <code>83 00 00</code>. smee lists 83 as heartbeat, format unknown.',
+    watch: 'whether the robot answers, and how. Nothing should move.',
+    actions: { run: () => { if (!startTest(A[2])) return; send([0x83, 0, 0], 'heartbeat'); endAfter(2500); } } },
+];
 
-$('t2').onclick = () => {
-  const secs = Math.max(0, Number($('secs').value) || 0);
-  startTest(`Test 2: endless, ${$('seq').value} ball(s), ${$('bpm').value} BPM`, {});
-  send(packet(0x03, 0), 'endless');
-  test.packets = 1;
-  if (secs > 0) test.timer = setTimeout(() => { send([0x80, 1, 0, 1], 'stop'); finish(`${secs} s`); }, secs * 1000);
-};
+const B = [
+  { id: 'B1', title: 'Mode 00: minutes',
+    what: 'One ball, header mode 00, byte 4 = 1 (minute). Plays up to about 60 s.',
+    watch: 'does it stop by itself after 1 minute? Field 4-5 of the ball reports should count seconds.',
+    actions: { run: () => { if (!startTest(B[0])) return; send(drill([ball()], { mode: 0, count: 1 }), 'minutes=1'); endOnFinish(80000); } } },
+  { id: 'B2', title: 'Byte 6: random order',
+    what: 'Three balls (left, middle, right), 6 repetitions, byte 6 = 01. The ball reports say which position was played.',
+    watch: 'does the order change, and does it change every repetition? The summary lists the positions per repetition.',
+    actions: { run: () => { if (!startTest(B[1])) return; send(drill([ball({ drop: -6 }), ball({ drop: 0 }), ball({ drop: 6 })], { mode: 1, count: 6, b6: 1 }), 'random x6'); endOnFinish(40000); } } },
+  { id: 'B3', title: 'Byte 5: mirror (left-handed?)',
+    what: 'One ball far to the left (drop -7), 3 repetitions. Run "normal" first, then "mirror" (byte 5 = 01).',
+    watch: 'with mirror, does the ball go to the right instead? Write down where each run landed.',
+    buttons: [{ k: 'n', label: 'Normal (byte 5 = 00)' }, { k: 'm', label: 'Mirror (byte 5 = 01)' }],
+    actions: {
+      n: () => { if (!startTest(B[2])) return; current.id = 'B3-normal'; send(drill([ball({ drop: -7 })], { count: 3, b5: 0 }), 'byte5=00'); endOnFinish(15000); },
+      m: () => { if (!startTest(B[2])) return; current.id = 'B3-mirror'; send(drill([ball({ drop: -7 })], { count: 3, b5: 1 }), 'byte5=01'); endOnFinish(15000); } } },
+  { id: 'B4', title: 'Byte 2: level or length?',
+    what: 'One ball, 3 repetitions, byte 2 forced to the value below. Your wiki says "level", smee says it is the high byte of the length (normally 00). If it is the length, the robot may wait for more data or answer ERROR.',
+    watch: 'faster balls (level?) or no balls / ERROR (length)? If the robot stops answering, press STOP and reconnect.',
+    controls: `<div class="row"><label>Byte 2 value</label><select id="b2v"><option value="1">01</option><option value="2">02</option><option value="3">03</option></select></div>`,
+    actions: { run: () => { if (!startTest(B[3])) return; const v = Number($('b2v').value); current.id = 'B4-' + v.toString(16).padStart(2, '0'); send(drill([ball()], { count: 3, b2: v }), `byte2=${v.toString(16).padStart(2, '0')}`); endOnFinish(15000); } } },
+  { id: 'B5', title: 'Balls per packet',
+    what: 'N different balls (drops spread left to right), 1 repetition. Above 10 balls the length no longer fits into one byte, so byte 2 becomes 01: this also shows whether byte 2 is part of the length.',
+    watch: 'does the robot play all N balls? The summary counts the ball reports. ERROR or nothing = too many.',
+    controls: `<div class="row"><label>Number of balls</label><select id="nb"><option>5</option><option>8</option><option selected>10</option><option>11</option><option>12</option><option>15</option><option>20</option></select></div>`,
+    actions: { run: () => {
+      if (!startTest(B[4])) return;
+      const n = Number($('nb').value), drops = [-6, -3, 0, 3, 6];
+      current.id = `B5-${String(n).padStart(2, '0')}balls`;
+      const balls = Array.from({ length: n }, (_, i) => ball({ drop: drops[i % 5], bpm: 75 }));
+      send(drill(balls, { count: 1 }), `${n} balls`);
+      current.summary = `Balls sent: ${n} (packet ${7 + n * 24} bytes)`;
+      endOnFinish(n * 1200 + 10000); } } },
+];
 
-$('t0').onclick = () => {
-  const p = packet(0x01, 1);
-  startTest(`Compare: 1 combo per packet, ${$('seq').value} ball(s), ${$('bpm').value} BPM, 10 s`, { resend: p });
-  send(p, 'combo 1');
-  test.packets = 1;
-  test.timer = setTimeout(() => { send([0x80, 1, 0, 1], 'stop'); finish('10 s'); }, 10000);
-};
+const C = [
+  { id: 'C1', title: 'Robot pause / continue (80 01 00 02 / 03)',
+    what: 'Starts one ball endless. Then use Pause and Continue (smee: 80 01 00 02 = pause, 80 01 00 03 = continue). The app today uses Stop for pause.',
+    watch: 'does Pause stop the balls, does Continue resume, does the ball counter continue or restart? Is there an extra ball after Pause?',
+    buttons: [{ k: 'go', label: 'Start endless' }, { k: 'p', label: 'Pause', cls: 'sec' }, { k: 'c', label: 'Continue', cls: 'sec' }, { k: 's', label: 'Stop + end test', cls: 'sec' }],
+    actions: {
+      go: () => { if (!startTest(C[0])) return; send(drill([ball()], { mode: 3, count: 0 }), 'endless'); current.timer = setTimeout(() => { send(STOP, 'safety stop'); endTest('safety stop'); }, 120000); },
+      p: () => send([0x80, 1, 0, 2], 'pause'),
+      c: () => send([0x80, 1, 0, 3], 'continue'),
+      s: () => { send(STOP, 'stop'); setTimeout(() => endTest('stopped'), 1500); } } },
+  { id: 'C2', title: 'Change a running drill (opcode 84)',
+    what: 'Starts one ball (middle) endless. "Left" / "Right" send <code>84</code> with the same ball moved to drop -6 / +6 (format as recorded by smee: 84, length, balls).',
+    watch: 'does the robot switch to the new spot without a gap or restart? Does the ball counter continue?',
+    buttons: [{ k: 'go', label: 'Start endless' }, { k: 'l', label: 'Left (84)', cls: 'sec' }, { k: 'r', label: 'Right (84)', cls: 'sec' }, { k: 's', label: 'Stop + end test', cls: 'sec' }],
+    actions: {
+      go: () => { if (!startTest(C[1])) return; send(drill([ball()], { mode: 3, count: 0 }), 'endless'); current.timer = setTimeout(() => { send(STOP, 'safety stop'); endTest('safety stop'); }, 120000); },
+      l: () => send(change([ball({ drop: -6 })]), 'change left'),
+      r: () => send(change([ball({ drop: 6 })]), 'change right'),
+      s: () => { send(STOP, 'stop'); setTimeout(() => endTest('stopped'), 1500); } } },
+  { id: 'C3', title: 'Status while running (opcode 02)',
+    what: 'Starts one ball, 8 repetitions, and asks for the device status during play.',
+    watch: 'the status number during play (expected 04 = running).',
+    buttons: [{ k: 'go', label: 'Start' }, { k: 'q', label: 'Ask status (02)', cls: 'sec' }],
+    actions: {
+      go: () => { if (!startTest(C[2])) return; send(drill([ball()], { count: 8 }), '8 reps'); endOnFinish(20000); },
+      q: () => send([2, 0, 0], 'status') } },
+];
 
-$('stop').onclick = () => {
-  if (writeChar) send([0x80, 1, 0, 1], 'STOP');
-  finish('STOP pressed');
-};
+// Advanced: one opcode per tap, empty payload. 0x60-0x7f (firmware update) and 07/08 (login) are blocked.
+const ALLOWED = [0x03, 0x04, 0x06, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x82, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f];
+const blocked = (b0) => (b0 >= 0x60 && b0 <= 0x7f) || b0 === 0x07 || b0 === 0x08;
+const D = [
+  { id: 'D1', title: 'Unknown opcode, empty payload', tag: 'at your own risk',
+    what: 'Sends <code>XX 00 00</code> for one opcode at a time. The answer\'s first byte says ok (00) or error (01). Opcodes 60-7F (firmware update) and 07/08 (login) are not offered. Unknown commands could change settings or move the robot: stay next to it, STOP is at the top.',
+    watch: 'the answer (ok / error / nothing) and anything the robot does.',
+    controls: `<label class="row"><input type="checkbox" id="advok"> I understand the risk</label>
+      <div class="row"><label>Opcode</label><select id="opc">${ALLOWED.map(o => `<option value="${o}">${o.toString(16).padStart(2, '0')}</option>`).join('')}</select></div>`,
+    actions: { run: () => {
+      if (!$('advok').checked) { log('Tick "I understand the risk" first'); return; }
+      const o = Number($('opc').value);
+      if (!startTest(D[0])) return;
+      current.id = 'D1-' + o.toString(16).padStart(2, '0'); current.title = `Opcode ${o.toString(16).padStart(2, '0')}`;
+      send([o, 0, 0], `opcode ${o.toString(16).padStart(2, '0')}`); endAfter(2500); } } },
+  { id: 'D2', title: 'Raw command', tag: 'at your own risk',
+    what: 'Sends any hex bytes, e.g. <code>02 00 00</code>. Opcodes 60-7F and 07/08 are refused.',
+    watch: 'the answer and anything the robot does.',
+    controls: `<input id="raw" placeholder="hex, e.g. 02 00 00" style="width:100%;margin-top:6px">`,
+    actions: { run: () => {
+      if (!$('advok').checked) { log('Tick "I understand the risk" in D1 first'); return; }
+      const bytes = ($('raw').value.match(/[0-9a-f]{2}/gi) || []).map(x => parseInt(x, 16));
+      if (!bytes.length) { log('Enter hex bytes'); return; }
+      if (blocked(bytes[0])) { log('This opcode is blocked here (firmware update / login)'); return; }
+      if (!startTest(D[1])) return;
+      current.id = 'D2-' + hex(bytes).replace(/ /g, '').slice(0, 12); current.title = `Raw ${hex(bytes)}`;
+      send(bytes, 'raw'); endAfter(3000); } } },
+];
 
-$('copy').onclick = async () => {
-  const text = $('result').textContent + '\n\n' + $('log').textContent;
-  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; }
-  catch (e) { $('copy').textContent = 'Copy failed - long-press the log instead'; }
-  setTimeout(() => $('copy').textContent = 'Copy log', 2000);
+A.forEach(t => card('grpA', t)); B.forEach(t => card('grpB', t)); C.forEach(t => card('grpC', t)); D.forEach(t => card('grpD', t));
+
+$('stop').onclick = () => { if (writeChar && hs === 'ready') send(STOP, 'STOP'); setTimeout(() => endTest('STOP pressed'), 1200); };
+$('clearlog').onclick = () => { $('log').textContent = ''; };
+
+// Notes typed after a test ended still go into the report
+document.addEventListener('input', e => {
+  if (e.target.id && e.target.id.startsWith('note-')) {
+    const id = e.target.id.slice(5);
+    Object.keys(results).forEach(k => { if (k === id || k.startsWith(id + '-')) results[k].note = e.target.value; });
+  }
+});
+
+function buildReport() {
+  const ua = navigator.userAgent.replace(/\s+/g, ' ');
+  let r = `# Nova S Pro protocol test report\n\nDate: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}\nBrowser: ${ua}\n${firmware ? 'Firmware: ' + firmware + '\n' : ''}`;
+  const keys = Object.keys(results).sort();
+  if (!keys.length) return r + '\nNo tests run yet.';
+  keys.forEach(k => {
+    const c = results[k];
+    r += `\n## ${k} · ${c.title}\n\n\`\`\`\n${summarise(c)}\n\`\`\`\n`;
+    if (c.note) r += `Observation: ${c.note}\n`;
+  });
+  return r;
+}
+$('report').onclick = async () => {
+  const text = buildReport();
+  $('reportBox').style.display = 'block'; $('reportBox').value = text;
+  try { await navigator.clipboard.writeText(text); $('report').textContent = 'Copied'; }
+  catch (e) { $('report').textContent = 'Select the text below and copy it'; }
+  setTimeout(() => $('report').textContent = 'Copy report', 2500);
+};
+$('share').onclick = async () => {
+  const text = buildReport();
+  if (navigator.share) { try { await navigator.share({ title: 'Nova protocol report', text }); } catch (e) { /* cancelled */ } }
+  else { $('reportBox').style.display = 'block'; $('reportBox').value = text; }
 };
 </script>
 </body>
