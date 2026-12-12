@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Protocol Test</title>
+<style>
+  body{margin:0;padding:16px;font-family:system-ui,-apple-system,sans-serif;background:#12151c;color:#e8ebf2;max-width:560px}
+  h1{font-size:20px;margin:0 0 4px}
+  h2{font-size:15px;margin:18px 0 6px;color:#ffb199}
+  p{color:#9aa3b5;font-size:13px;margin:4px 0 10px;line-height:1.4}
+  button{font-size:16px;padding:12px;border:0;border-radius:12px;background:#2f6df6;color:#fff;width:100%;margin:5px 0;font-weight:600}
+  button:disabled{opacity:.4}
+  button.stop{background:#d63031;font-size:20px;padding:16px}
+  button.sec{background:#2a3040}
+  .row{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+  .row label{flex:1}
+  input,select{font-size:16px;padding:8px;border-radius:8px;border:1px solid #39404f;background:#1d2230;color:#fff;width:110px}
+  #status{padding:8px 12px;border-radius:10px;background:#1d2230;font-size:14px;margin:8px 0}
+  #status.ok{background:#0e3b30;color:#7ef0c7}
+  #result{padding:10px 12px;border-radius:10px;background:#1d2230;font-size:14px;margin:8px 0;white-space:pre-wrap;line-height:1.5}
+  #log{background:#0b0d12;border-radius:10px;padding:10px;font:11.5px/1.45 ui-monospace,monospace;height:300px;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Nova Protocol Test</h1>
+<p>Tests the header field "number of combos" and endless mode. Not part of the app. Keep the area in front of the robot clear.</p>
+
+<button id="connect">Connect robot</button>
+<div id="status">Not connected</div>
+
+<h2>Ball</h2>
+<div class="row"><label>Sequence</label>
+  <select id="seq"><option value="1">1 ball (middle)</option><option value="2">2 balls (left, right)</option></select></div>
+<div class="row"><label>BPM (30-90)</label><input id="bpm" type="number" value="60" min="30" max="90"></div>
+<p>Ball: speed 4, topspin 2, height 40. With 2 balls: drop -5 then +5.</p>
+
+<h2>Test 1 · Combos (header byte 4)</h2>
+<div class="row"><label>Number of combos (1-255)</label><input id="combos" type="number" value="10" min="1" max="255"></div>
+<button id="t1" disabled>Start test 1</button>
+<p>One packet, mode 01, byte 4 = combos. Count the balls and watch for gaps. The log shows every message from the robot, so we see whether "done" comes once or after every combo.</p>
+
+<h2>Test 2 · Endless (mode 03)</h2>
+<div class="row"><label>Stop after (seconds, 0 = manual)</label><input id="secs" type="number" value="10" min="0" max="600"></div>
+<button id="t2" disabled>Start test 2</button>
+<p>One packet, mode 03, byte 4 = 0. The page sends Stop after the time, or press STOP.</p>
+
+<h2>Compare · Today's app method</h2>
+<button id="t0" disabled>Start: 1 combo per packet, resend on "done" (10 s)</button>
+
+<button id="stop" class="stop">STOP</button>
+
+<div id="result">No test run yet.</div>
+<button class="sec" id="copy">Copy log</button>
+<div id="log"></div>
+
+<script type="module">
+import { SERVICE_UUID, UUID_S, UUID_N, UUID_W, SALT, MSG_DONE } from './js/constants.js';
+import { MD5 } from './js/utils.js';
+
+const $ = id => document.getElementById(id);
+let t0 = performance.now();
+const ms = () => Math.round(performance.now() - t0);
+function log(m) {
+  const line = `${String(ms()).padStart(7)} ms  ${m}`;
+  $('log').textContent += line + '\n';
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+let device = null, writeChar = null, hs = 'off';
+let writeLock = Promise.resolve();
+function send(data, label) {
+  const arr = new Uint8Array(data);
+  writeLock = writeLock.then(async () => {
+    try {
+      if (writeChar.properties.write && writeChar.writeValueWithResponse) await writeChar.writeValueWithResponse(arr);
+      else await writeChar.writeValueWithoutResponse(arr);
+      if (label) log(`TX ${label} (${arr.length} B): ${hex(arr).slice(0, 14)}...`);
+    } catch (e) { log('TX error: ' + e.message); }
+  });
+  return writeLock;
+}
+const hex = a => [...a].map(b => b.toString(16).padStart(2, '0')).join('');
+
+// --- Test state ---
+let test = null;          // { name, start, dones: [], timer, resend }
+function finish(reason) {
+  if (!test) return;
+  clearTimeout(test.timer); clearTimeout(test.idle);
+  const dur = (performance.now() - test.start) / 1000;
+  const d = test.dones.map(t => (t / 1000).toFixed(2) + ' s').join(', ') || 'none';
+  $('result').textContent =
+    `${test.name}\nEnded: ${reason} after ${dur.toFixed(1)} s\n"Done" messages: ${test.dones.length}\nAt: ${d}\n` +
+    (test.packets ? `Packets sent: ${test.packets}\n` : '') +
+    `\nPlease note how many balls you counted.`;
+  log(`--- ${test.name} ended (${reason}) ---`);
+  test = null;
+}
+
+function onNotify(e) {
+  const dv = e.target.value;
+  const buf = dv.buffer.slice(dv.byteOffset, dv.byteOffset + dv.byteLength);
+  const bytes = new Uint8Array(buf);
+  const h = hex(bytes);
+
+  if (hs === 'handshake') {
+    const str = new TextDecoder().decode(buf);
+    if (str.length > 18) {
+      const serial = str.slice(6, 18), code = str.slice(18);
+      let s = serial;
+      for (let i = 0; i < serial.length; i++) s += SALT[serial.charCodeAt(i) % 0x24];
+      s += code;
+      const hash = MD5(s);
+      const resp = new Uint8Array(3 + hash.length);
+      resp.set([0x08, 0x20, 0, 0]); resp.set(new TextEncoder().encode(hash), 3);
+      send(resp); hs = 'auth_1';
+    }
+    return;
+  }
+  if (hs === 'auth_1') { send([1, 0, 0]); hs = 'auth_2'; return; }
+  if (hs === 'auth_2') { send([2, 0, 0]); hs = 'auth_3'; return; }
+  if (hs === 'auth_3') {
+    send([0x80, 1, 0, 0]); hs = 'ready';
+    $('status').textContent = 'Connected - ready'; $('status').className = 'ok';
+    ['t0', 't1', 't2'].forEach(id => $(id).disabled = false);
+    log('Robot ready');
+    return;
+  }
+
+  const isDone = new RegExp('^(?:..)*?' + MSG_DONE).test(h);
+  const since = test ? `  (+${Math.round(performance.now() - test.start)} ms in test)` : '';
+  log(`RX ${bytes.length} B: ${h}${isDone ? '  <== DONE' : ''}${since}`);
+  if (isDone && test) {
+    test.dones.push(performance.now() - test.start);
+    if (test.resend) {
+      // Today's app method: next packet right after "done" (the 10 s timer sends Stop)
+      send(test.resend, 'next combo'); test.packets++;
+    } else if (test.combos) {
+      // Combos test: ends when every combo reported "done", or 4 s after the last "done"
+      if (test.dones.length >= test.combos) { finish('all combos reported done'); return; }
+      clearTimeout(test.idle);
+      test.idle = setTimeout(() => finish('no further "done" for 4 s'), 4000);
+    }
+  }
+}
+
+$('connect').onclick = async () => {
+  if (!navigator.bluetooth) { log('No Web Bluetooth in this browser (Chrome on Android, Bluefy on iPhone)'); return; }
+  try {
+    t0 = performance.now();
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE_UUID] }], optionalServices: [UUID_S] });
+    device.addEventListener('gattserverdisconnected', () => {
+      hs = 'off'; $('status').textContent = 'Disconnected'; $('status').className = '';
+      ['t0', 't1', 't2'].forEach(id => $(id).disabled = true); log('Disconnected'); finish('disconnected');
+    });
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(UUID_S);
+    const nc = await svc.getCharacteristic(UUID_N);
+    nc.addEventListener('characteristicvaluechanged', onNotify);
+    await nc.startNotifications();
+    writeChar = await svc.getCharacteristic(UUID_W);
+    await new Promise(r => setTimeout(r, 300));
+    hs = 'handshake'; send([0x07, 0, 0, 0]); log('Handshake started');
+    $('status').textContent = 'Connecting...';
+  } catch (e) { log('Connect error: ' + e.message); }
+};
+
+// --- Ball and packet ---
+function packBall(top, bot, height, drop, freq, reps) {
+  const b = new ArrayBuffer(24), v = new DataView(b);
+  const c = (x, a, z) => Math.min(z, Math.max(a, x));
+  v.setUint32(0, c(top, 400, 7500), true);
+  v.setUint32(4, c(bot, 400, 7500), true);
+  v.setFloat32(8, (c(height, -50, 100) + 50) / 150 * 50 - 20, true);
+  v.setFloat32(12, (c(drop, -10, 10) + 10) / 20 * 44 - 22, true);
+  v.setFloat32(16, c(freq, 0, 100) / 100 + 0.5, true);
+  v.setUint32(20, reps, true);
+  return new Uint8Array(b);
+}
+function balls() {
+  const bpm = Math.min(90, Math.max(30, Number($('bpm').value) || 60));
+  const freq = Math.round((bpm - 30) / 0.6);
+  const speed = 4, spin = 2;
+  const top = Math.round(970 + 630.5 * speed + 342 * spin), bot = Math.round(970 + 630.5 * speed - 342 * spin);
+  return $('seq').value === '2'
+    ? [packBall(top, bot, 40, -5, freq, 1), packBall(top, bot, 40, 5, freq, 1)]
+    : [packBall(top, bot, 40, 0, freq, 1)];
+}
+// Header: 0x81, length (2 bytes LE as in the app), mode, count, mirror=0, order=0
+function packet(mode, count) {
+  const bs = balls();
+  const u = new Uint8Array(7 + bs.length * 24);
+  const v = new DataView(u.buffer);
+  v.setUint8(0, 0x81);
+  v.setUint16(1, 4 + bs.length * 24, true);
+  v.setUint8(3, mode);
+  v.setUint8(4, count);
+  v.setUint8(5, 0);
+  v.setUint8(6, 0);
+  bs.forEach((b, i) => u.set(b, 7 + i * 24));
+  return u;
+}
+
+function startTest(name, extra) {
+  if (hs !== 'ready') return;
+  if (test) finish('new test');
+  test = { name, start: performance.now(), dones: [], packets: 0, ...extra };
+  $('result').textContent = `${name} running...`;
+  log(`--- ${name} ---`);
+}
+
+$('t1').onclick = () => {
+  const n = Math.min(255, Math.max(1, Math.round(Number($('combos').value) || 10)));
+  startTest(`Test 1: ${n} combos, ${$('seq').value} ball(s), ${$('bpm').value} BPM`, { combos: n });
+  send(packet(0x01, n), `combos=${n}`);
+  test.packets = 1;
+  // Safety net: stop after the expected time + 15 s if nothing else ends the test
+  const bpm = Number($('bpm').value) || 60;
+  const expected = n * Number($('seq').value) * 60 / bpm;
+  test.timer = setTimeout(() => { send([0x80, 1, 0, 1], 'stop'); finish('safety stop'); }, (expected + 15) * 1000);
+  log(`Expected about ${expected.toFixed(1)} s of play`);
+};
+
+$('t2').onclick = () => {
+  const secs = Math.max(0, Number($('secs').value) || 0);
+  startTest(`Test 2: endless, ${$('seq').value} ball(s), ${$('bpm').value} BPM`, {});
+  send(packet(0x03, 0), 'endless');
+  test.packets = 1;
+  if (secs > 0) test.timer = setTimeout(() => { send([0x80, 1, 0, 1], 'stop'); finish(`${secs} s`); }, secs * 1000);
+};
+
+$('t0').onclick = () => {
+  const p = packet(0x01, 1);
+  startTest(`Compare: 1 combo per packet, ${$('seq').value} ball(s), ${$('bpm').value} BPM, 10 s`, { resend: p });
+  send(p, 'combo 1');
+  test.packets = 1;
+  test.timer = setTimeout(() => { send([0x80, 1, 0, 1], 'stop'); finish('10 s'); }, 10000);
+};
+
+$('stop').onclick = () => {
+  if (writeChar) send([0x80, 1, 0, 1], 'STOP');
+  finish('STOP pressed');
+};
+
+$('copy').onclick = async () => {
+  const text = $('result').textContent + '\n\n' + $('log').textContent;
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Copy failed - long-press the log instead'; }
+  setTimeout(() => $('copy').textContent = 'Copy log', 2000);
+};
+</script>
+</body>
+</html>
