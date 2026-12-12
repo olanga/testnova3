@@ -304,7 +304,7 @@ const B = [
   { id: 'B5', title: 'Balls per packet',
     what: 'N different balls (drops spread left to right), 1 repetition. Above 10 balls the length no longer fits into one byte, so byte 2 becomes 01: this also shows whether byte 2 is part of the length.',
     watch: 'does the robot play all N balls? The summary counts the ball reports. ERROR or nothing = too many.',
-    controls: `<div class="row"><label>Number of balls</label><select id="nb"><option>5</option><option>8</option><option selected>10</option><option>11</option><option>12</option><option>15</option><option>20</option></select></div>`,
+    controls: `<div class="row"><label>Number of balls</label><select id="nb"><option>5</option><option>6</option><option>7</option><option>8</option><option selected>9</option><option>10</option><option>11</option><option>12</option><option>15</option><option>20</option></select></div>`,
     actions: { run: () => {
       if (!startTest(B[4])) return;
       const n = Number($('nb').value), drops = [-6, -3, 0, 3, 6];
