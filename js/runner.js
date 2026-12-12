@@ -20,7 +20,6 @@ let nativeRun = false;
 let nativeDone = 0;         // reps mode: repetitions finished in earlier packets
 let packetCombos = 0;       // repetitions asked for in the current packet (reps mode)
 let lastCombo = 0;          // repetition (0-based) of the latest ball report in the current packet
-let lastPos = 0;            // position in the sequence of the latest ball report
 
 // Ball reports from the robot (one after every ball): statistics count balls really thrown
 let packetBalls = 0;        // balls the robot reported for the current packet
@@ -33,6 +32,11 @@ let doneDelay = 100;        // measured: last ball -> robot's "done" (ms), for t
 let stopPending = false;
 let stopPendingTimer = null;
 let resumeWait = null;
+
+// PAUSE uses the robot's own pause (80 01 00 02) and continue (80 01 00 03): the robot keeps its place,
+// nothing is replayed. robotPaused = the robot was paused in the middle of a packet.
+let robotPaused = false;
+let doneWhilePaused = false;   // the packet ended just as PAUSE was pressed: continue with the next one on RESUME
 
 // --- Screen Wake Lock: keeps the screen on while a drill is running ---
 let wakeLockSentinel = null;
@@ -309,24 +313,15 @@ async function sendNative() {
         showRepsLeft(nativeDone);
     }
     packetCombos = count;
-    lastCombo = 0; lastPos = 0; packetBalls = 0;
+    lastCombo = 0; packetBalls = 0;
     const packet = buildPacket(makeBalls(), mode, count);
     awaitingDone = true;
     log(mode === 0x03 ? "TX endless" : `TX ${count} repetitions`);
     await sendPacket(packet);
 }
 
-// Repetitions of the current packet that were completely played (for PAUSE / RESUME)
-function combosFinished() {
-    if (!packetBalls) return 0;
-    const last = activeDrillParams.length - 1;
-    const lastReps = Number(activeDrillParams[last][0][5]) || 1;
-    const complete = lastPos === last && lastReps === 1;
-    return Math.min(packetCombos, lastCombo + (complete ? 1 : 0));
-}
-
 // Called by bluetooth.js for every ball report: 00 05 07 00 | seconds | repetition | balls | position
-export function handleBall({ combo, count, pos }) {
+export function handleBall({ combo, count }) {
     lastBallAt = Date.now();
     if (count > packetBalls) {
         if (countBalls) {
@@ -338,7 +333,6 @@ export function handleBall({ combo, count, pos }) {
     }
     if (isRunning && !isPaused && nativeRun && runMode === 'reps') {
         lastCombo = combo;
-        lastPos = pos;
         showRepsLeft(nativeDone + combo);
     }
 }
@@ -443,7 +437,12 @@ export function handleDone() {
     }
     if(!isRunning) { countBalls = false; return; }
     awaitingDone = false;
-    if (isPaused) return;
+    if (isPaused) {
+        // The packet finished just as PAUSE was pressed: there is nothing left to continue
+        robotPaused = false;
+        doneWhilePaused = true;
+        return;
+    }
 
     if (nativeRun) {
         if (runMode === 'reps') {
@@ -487,19 +486,28 @@ export function togglePause() {
              ui.progress.style.transition = `stroke-dashoffset ${remainingTime}s linear`;
              ui.progress.style.strokeDashoffset = '565';
         }
-        startWhenRobotReady();
+        if (doneWhilePaused) {
+            // The packet ended during the pause: carry on as after a normal "done"
+            doneWhilePaused = false;
+            handleDone();
+        } else if (robotPaused) {
+            // The robot continues exactly where it paused
+            robotPaused = false;
+            sendPacket([0x80,1,0,3]).catch(() => {});
+            log("Continue");
+        } else {
+            // Paused between two repetitions: send the next one
+            startWhenRobotReady();
+        }
     } else {
         isPaused = true;
         stopActiveClock();
         // The screen stays on during a pause (the remote button only works while the page is visible)
-        // A repetition that was interrupted by the pause is played again after RESUME
+        // In the middle of a packet the robot pauses itself; between repetitions only the app's timer stops
         if (awaitingDone) {
-            markStopPending();
-            awaitingDone = false;
-            if (!isTestMode && runMode === 'reps') {
-                if (nativeRun) nativeDone += combosFinished();
-                else if (currentCount > 0) currentCount--;
-            }
+            robotPaused = true;
+            sendPacket([0x80,1,0,2]).catch(() => {});
+            log("Pause");
         }
         ui.btnPause.textContent = "RESUME";
         ui.btnPause.classList.add('pulse-anim');
@@ -509,8 +517,6 @@ export function togglePause() {
         const currentOffset = computedStyle.getPropertyValue('stroke-dashoffset');
         ui.progress.style.transition = 'none';
         ui.progress.style.strokeDashoffset = currentOffset;
-        
-        sendPacket([0x80,1,0,1]); 
     }
 }
 
@@ -519,8 +525,10 @@ export function stopRun() {
     isRunning = false;
     isPaused = false;
     isTestMode = false;
-    if (awaitingDone) markStopPending();   // the robot still answers with "done"
+    if (awaitingDone) markStopPending();   // the robot still answers with "done" (also when it was paused)
     awaitingDone = false;
+    robotPaused = false;
+    doneWhilePaused = false;
     clearTimeout(resumeWait); resumeWait = null;
     releaseWakeLock();
     clearInterval(countdownTimer);

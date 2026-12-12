@@ -71,7 +71,7 @@ Tap a drill to start it. Every collection remembers its own settings: **Reps** (
 
 ### 4. Running a drill
 
-After the start countdown (0-5 seconds, tap it to skip) the drill runs. You can **pause** and **stop** at any time. The screen is kept awake while a drill is running (if the browser supports it).
+After the start countdown (0-5 seconds, tap it to skip) the drill runs. You can **pause** and **stop** at any time. **Pause** uses the robot's own pause: after **Resume** the drill continues exactly where it stopped. The screen is kept awake while a drill is running (if the browser supports it).
 
 With **pause 0**, drills without variants, scatter or random order play **without any gap between repetitions**: the robot repeats the sequence itself. Other drills send one repetition at a time. The ball count in the statistics comes from the robot, so it shows the balls really thrown.
 
