@@ -1,9 +1,9 @@
 import { currentDrills, userCustomDrills, levelFor, saveDrillsToStorage, saveCollections, collections, currentCollectionId, getCollection, findUserDrill, makeDrillKey, createCollection, validateCollectionName, COLLECTION_NAME_MAX, calculateRPMs, reverseCalculate } from './state.js';
-import { SPIN_LIMITS, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION, MAX_BALLS } from './constants.js';
+import { SPIN_LIMITS, MAX_COLLECTIONS, MAX_DRILLS_PER_COLLECTION, MAX_BALLS, KEYS } from './constants.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { showToast, clamp, toggleBodyScroll, askText } from './utils.js';
 import { uploadDrill, SHARE_SERVER_HOST } from './cloud.js';
-import { startTestRun } from './runner.js';
+import { startTestRun, startTestBall } from './runner.js';
 import { askDeleteDrill } from './ui.js';
 
 // --- Local State ---
@@ -615,6 +615,18 @@ function updateTitleDisplay(key) {
 window.handleTestBall = async (stepIdx, optIdx) => {
     if (!bleState.isConnected) { showToast("Device not connected"); return; }
     const d = tempDrillData[stepIdx][optIdx];
+
+    // Setting "Test ball with reps": play the ball as often as its Reps, in the test window with STOP
+    let withReps = false;
+    try { withReps = localStorage.getItem(KEYS.testReps) === '1'; } catch (e) { /* off */ }
+    const reps = Math.max(1, Math.round(Number(d[5]) || 1));
+    if (withReps && reps > 1) {
+        const variant = tempDrillData[stepIdx].length > 1 ? ` · Variant ${optIdx + 1}` : '';
+        try { await startTestBall(packBall(d[0], d[1], d[2], d[3], d[4], reps), reps, `Ball ${stepIdx + 1}${variant} · Reps ${reps}`); }
+        catch (e) { console.error(e); showToast("Test Failed"); }
+        return;
+    }
+
     const ballData = packBall(d[0], d[1], d[2], d[3], d[4], 1); 
     const buffer = new ArrayBuffer(31); 
     const view = new DataView(buffer);

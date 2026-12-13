@@ -41,6 +41,7 @@ let resumeWait = null;
 // PAUSE uses the robot's own pause (80 01 00 02) and continue (80 01 00 03): the robot keeps its place,
 // nothing is replayed. robotPaused = the robot was paused in the middle of a packet.
 let robotPaused = false;
+let testBall = null;           // Test ball with reps: { reps } while its window is open
 let doneWhilePaused = false;   // the packet ended just as PAUSE was pressed: continue with the next one on RESUME
 
 // --- Screen Wake Lock: keeps the screen on while a drill is running ---
@@ -214,6 +215,29 @@ function tooManyBalls(n) {
 }
 
 // --- TEST DRILL: plays the drill from the editor endlessly until STOP ---
+// Test ball with reps (editor): one ball played Reps times, in the test window with a ball counter
+export async function startTestBall(packedBall, reps, label) {
+    if (isRunActive()) return;
+    isTestMode = true; isRunning = true; isPaused = false;
+    nativeRun = false; dynamicRun = false; countBalls = false;
+    testBall = { reps };
+    setTestWindow('TESTING BALL', label, `0 / ${reps}`);
+    toggleBodyScroll(true);
+    if (ui.testOverlay) ui.testOverlay.classList.add('open');
+    requestWakeLock();
+    packetBalls = 0;
+    awaitingDone = true;
+    await sendPacket(buildPacket([packedBall], 0x01, 1));
+}
+
+function setTestWindow(title, sub, count) {
+    const t = document.getElementById('test-title'), s = document.getElementById('test-sub'), c = document.getElementById('test-count');
+    if (!t) return;
+    t.textContent = title;
+    s.textContent = sub || ''; s.classList.toggle('hidden', !sub);
+    c.textContent = count || ''; c.classList.toggle('hidden', !count);
+}
+
 export function startTestRun(drillSteps, isRandom) {
     const executableSteps = drillSteps.filter(step => {
         const isActive = step[0][6];
@@ -237,6 +261,7 @@ export function startTestRun(drillSteps, isRandom) {
     nativeRun = false;
     countBalls = false;
 
+    setTestWindow('TESTING DRILL');
     toggleBodyScroll(true);
     if (ui.testOverlay) ui.testOverlay.classList.add('open');
     requestWakeLock();
@@ -334,6 +359,10 @@ async function sendNative() {
 // Called by bluetooth.js for every ball report: 00 05 07 00 | seconds | repetition | balls | position
 export function handleBall({ combo, count }) {
     lastBallAt = Date.now();
+    if (testBall && isRunning) {
+        const c = document.getElementById('test-count');
+        if (c) c.textContent = `${Math.min(count, testBall.reps)} / ${testBall.reps}`;
+    }
     if (count > packetBalls) {
         if (countBalls) {
             appStats.balls += count - packetBalls;
@@ -473,6 +502,7 @@ export function handleDone() {
     }
     if(!isRunning) { countBalls = false; return; }
     awaitingDone = false;
+    if (testBall) { stopRun(); return; }   // Test ball finished all its balls: close the window
     if (isPaused) {
         // The packet finished just as PAUSE was pressed: there is nothing left to continue
         robotPaused = false;
@@ -565,6 +595,7 @@ export function stopRun() {
     awaitingDone = false;
     robotPaused = false;
     doneWhilePaused = false;
+    testBall = null;
     clearTimeout(resumeWait); resumeWait = null;
     releaseWakeLock();
     clearInterval(countdownTimer);

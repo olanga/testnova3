@@ -115,6 +115,7 @@ export const KEYS = {
     countdown: 'nova3_countdown',
     goal: 'nova3_goal',
     remote: 'nova3_remote',
+    testReps: 'nova3_test_reps',
     history: 'nova3_history',
     lastPlayed: 'nova3_last_played',
     migrated: 'nova3_migrated'

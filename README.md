@@ -95,7 +95,7 @@ Long press a drill to edit it. Each drill is a sequence of balls:
   * **Scatter:** randomizes the drop point of a ball by +/- the scatter value.
   * **+ Variant:** adds a second version of a ball. Each time the drill repeats, one of the variants of that ball is picked at random.
   * **Random** (switch at the top): shuffles the order of the balls in every repetition. Drills with Random on are marked with an **R** in the list.
-  * **Test ball / Test drill:** try a single ball or the whole sequence without saving (the test drill loops until you press STOP).
+  * **Test ball / Test drill:** try a single ball or the whole sequence without saving (the test drill loops until you press STOP). With the setting **Test ball with reps**, Test ball plays the ball as often as its Reps, in a window with a ball counter and STOP.
   * **Save**, **Save as** (copy into another or a new collection), **Delete**, and **Share drill** (6-character code, see below).
   * Leaving with unsaved changes asks before discarding them.
 
@@ -117,6 +117,7 @@ Open the Settings with the gear icon on the home screen.
   * **Theme:** Standard, Ocean, Forest, Dark.
   * **Countdown:** start delay before a drill, 0-5 seconds (0 = start immediately).
   * **Session goal:** training goal in minutes with signal tone, empty or 0 = off (max 999).
+  * **Test ball with reps (off by default):** off, Test ball in the drill editor plays 1 ball; on, it plays as many balls as the ball's Reps, with a ball counter and a big STOP.
   * **Remote button (experimental, off by default):** use a game controller (for example an Xbox Wireless Controller) as a remote. Pair it in the phone's Bluetooth settings first. Any button pauses or resumes a running drill, and skips the countdown. With no drill running nothing happens, and the app page has to stay open and in front. Tested with Chrome on Android.
   * **Debug log:** shows the Bluetooth log at the bottom of the page, useful for bug reports.
   * **Statistics:** your training time per week and month (see below).
