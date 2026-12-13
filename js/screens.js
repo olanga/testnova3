@@ -258,7 +258,10 @@ export function chooseMode(mode) {
 export function chooseLevel(lvl) {
     setLevel(lvl);
     applyLevelUI(lvl);
-    if (currentCollectionId) saveCollectionSettings(currentCollectionId, { level: lvl });
+    if (currentCollectionId) {
+        saveCollectionSettings(currentCollectionId, { level: lvl });
+        renderDrillButtons();   // the ball counts can differ between levels
+    }
 }
 
 // Read Count / Time / Pause, correct invalid or empty values, show the corrected values and save them.

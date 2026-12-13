@@ -408,18 +408,23 @@ input[type="number"]:disabled { opacity: 0.5; cursor: not-allowed; color: var(--
 .btn-drill.running { border-color: var(--primary); background: var(--primary-dim); color: var(--primary); }
 .btn-drill:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; background: rgba(0,0,0,0.05); }
 
-/* Left-side visual icon */
-.btn-drill .drill-icon { 
-    display: grid; 
-    grid-template-columns: 1fr 1fr; 
-    gap: 3px; 
-    width: 14px; 
-    height: 14px; 
-    flex-shrink: 0; 
-    opacity: 0.7;
+/* Left side: number of balls in the drill */
+.btn-drill .drill-balls {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--trans-speed), color var(--trans-speed);
 }
-.btn-drill .drill-icon .d-dot { background-color: #b2bec3; border-radius: 50%; transition: background-color var(--trans-speed); }
-.btn-drill.running .drill-icon .d-dot { background-color: var(--primary); }
+.btn-drill.running .drill-balls { background: var(--primary); color: #fff; }
 
 /* Text Label */
 .btn-drill span { 

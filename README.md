@@ -63,6 +63,7 @@ Tap a drill to start it. Every collection remembers its own settings: **Reps** (
 | :---: | :---: |
 | <img src="./images/collection-nova.png" width="250"> | <img src="./images/collection-own.png" width="250"> |
 
+  * The **number on the left** of a drill is the number of balls the robot plays (active balls of the selected level; variants do not count).
   * **Long press** a drill to open the drill editor.
   * **Drag** the ≡ handle on the right of a drill to reorder drills.
   * **Swipe left** to delete a drill (asks for confirmation). Nova drills cannot be deleted.
