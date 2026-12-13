@@ -161,7 +161,8 @@ export function startDrillSequence(drillName) {
     }
     
     activeDrillParams = executableSteps;
-    activeDrillRandom = !!currentDrills[drillName].random;
+    // Random order only makes sense with 2 or more balls (also for drills saved before this rule)
+    activeDrillRandom = !!currentDrills[drillName].random && executableSteps.length > 1;
     isTestMode = false;
     
     // --- NEW: SAVE LAST PLAYED STATE ---
@@ -229,7 +230,7 @@ export function startTestRun(drillSteps, isRandom) {
     }
 
     activeDrillParams = executableSteps;
-    activeDrillRandom = !!isRandom;
+    activeDrillRandom = !!isRandom && executableSteps.length > 1;
     isTestMode = true;
     isRunning = true;
     isPaused = false;
@@ -290,7 +291,7 @@ export function beginDrillExecution() {
 
     nativeRun = canRunNative();
     dynamicRun = nativeRun && (activeDrillRandom
-        || activeDrillParams.some(step => step.length > 1 || Number(step[0][10]) > 0));
+        || activeDrillParams.some(step => step.length > 1 || Number(step[0][10]) > 0));   // variants or scatter
     nativeDone = 0;
     countBalls = true;
     log(!nativeRun ? "One packet per repetition"
@@ -424,7 +425,8 @@ function makeBalls() {
         const chosenOption = stepOptions[Math.floor(Math.random() * stepOptions.length)];
         const tempBall = [...chosenOption];
 
-        const scatter = tempBall[10] || 0;
+        // Scatter only for a ball without variants (older drills may still have a value stored)
+        const scatter = stepOptions.length === 1 ? (tempBall[10] || 0) : 0;
         if (scatter > 0) {
             const currentDrop = tempBall[3];
             const minDrop = currentDrop - scatter;

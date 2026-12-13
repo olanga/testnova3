@@ -116,9 +116,20 @@ export function saveDrillChanges() {
 
 // --- RENDER EDITOR ---
 
+// Editor rules: random order needs at least 2 balls; a ball with variants has no scatter
+// (the variants already give different spots). Applied after every change, before the display.
+function applyEditorRules() {
+    const chk = document.getElementById('chk-drill-random');
+    if (chk && tempDrillData.length < 2) chk.checked = false;
+    tempDrillData.forEach(step => {
+        if (step.length > 1) step.forEach(opt => { if (opt[10]) opt[10] = 0; });
+    });
+}
+
 function renderEditor() {
     const modalBody = document.getElementById('editor-body');
     modalBody.innerHTML = '';
+    applyEditorRules();
     
     // Hide "Shuffle balls" toggle if drill has only 1 step
     const shuffleContainer = document.querySelector('.random-toggle-container');
