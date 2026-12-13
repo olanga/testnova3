@@ -57,13 +57,19 @@ When you disconnect, a **Session Summary** shows drills, balls and training time
 
 ### 3. Inside a collection
 
-Tap a drill to start it. Every collection remembers its own settings: **Reps** (count) or **Time** (seconds), the **pause** between repetitions (seconds), and for the Nova collections the **difficulty level** 1-3. The drill you played last is highlighted.
+Tap a drill to start it. Every collection remembers its own settings:
 
-| Nova collection | Own collection |
+  * **Reps** (count): how many times the drill is repeated, or **Time**: how long the drill runs, in seconds.
+  * **Pause** between repetitions, in seconds. With **0** the repetitions follow each other **without any gap** (see "Running a drill").
+  * **Difficulty level** 1-3 (Nova collections only): each Nova drill comes in three versions.
+
+| Nova collection: level 2, Reps | Own collection: Time |
 | :---: | :---: |
 | <img src="./images/collection-nova.png" width="250"> | <img src="./images/collection-own.png" width="250"> |
 
-  * The **number on the left** of a drill is the number of balls the robot plays (active balls of the selected level; variants do not count).
+  * The **number on the left** of a drill is the number of balls the robot plays (active balls of the selected level; variants do not count). A drill can have at most 9 active balls.
+  * **R** marks a drill with **random order**: the balls are shuffled for every repetition.
+  * The drill you played **last** has an orange frame and dot.
   * **Long press** a drill to open the drill editor.
   * **Drag** the ≡ handle on the right of a drill to reorder drills.
   * **Swipe left** to delete a drill (asks for confirmation). Nova drills cannot be deleted.
