@@ -1384,3 +1384,7 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 
 /* Settings rows: keep the text clear of the switch / field on the right */
 .set-item > div:has(> .set-sub) { flex: 1; min-width: 0; padding-right: 14px; }
+
+/* --- Bluetooth clicker in the remote card --- */
+.remote-clicker { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.remote-connect { margin-top: 10px; padding: 9px 16px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }

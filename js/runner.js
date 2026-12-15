@@ -619,11 +619,31 @@ export function stopRun() {
 // during a drill it pauses / resumes. Test drill and no drill: nothing happens.
 // Returns what it did, or null.
 export function remoteButton() {
-    if (isTestMode) return null;
+    if (isTestMode) {
+        // Test drill / Test ball: pause and resume too (the window shows PAUSED)
+        if (!isRunning) return null;
+        togglePause();
+        markTestPaused(isPaused);
+        return isPaused ? 'paused' : 'resumed';
+    }
     if (!ui.overlay.classList.contains('open')) return null;
     if (!isRunning) { skipCountdown(); return 'skipped'; }
     togglePause();
     return isPaused ? 'paused' : 'resumed';
+}
+
+// Remote "stop" (two quick clicks on the clicker): drill, countdown, Test drill or Test ball
+export function remoteStop() {
+    if (!isRunActive()) return false;
+    stopRun();
+    return true;
+}
+
+function markTestPaused(paused) {
+    const t = document.getElementById('test-title');
+    if (!t) return;
+    if (paused) { t.dataset.title = t.textContent; t.textContent = 'PAUSED'; }
+    else if (t.dataset.title) { t.textContent = t.dataset.title; delete t.dataset.title; }
 }
 
 // --- NEW FUNCTION: Skip Countdown ---
