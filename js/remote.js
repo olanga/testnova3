@@ -1,8 +1,6 @@
-// Optional remote button (experimental), off by default:
-// - a game controller (Gamepad API; paired in the phone's Bluetooth settings), or
-// - a Bluetooth clicker such as an iTAG key finder (connected here with Web Bluetooth, next to the robot).
-// 1 press: pause / resume (drill, Test drill, Test ball), skips the countdown.
-// 2 quick presses on the clicker: stop.
+// Optional Bluetooth clicker (experimental), off by default: an iTAG key finder or similar,
+// connected with Web Bluetooth next to the robot.
+// 1 press: pause / resume (drill, Test drill, Test ball), skips the countdown. 2 quick presses: stop.
 import { KEYS } from './constants.js';
 import { remoteButton, remoteStop, isRunActive } from './runner.js';
 import { showToast, log } from './utils.js';
@@ -10,46 +8,12 @@ import { showToast, log } from './utils.js';
 let on = false;
 try { on = localStorage.getItem(KEYS.remote) === '1'; } catch (e) { on = false; }
 
-let timer = null;
-let lastAction = 0;
-const wasDown = {};
-
 export function remoteIsOn() { return on; }
-
-function connectedPads() {
-    try {
-        return Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter(g => g && g.connected);
-    } catch (e) { return []; }
-}
-
-function poll() {
-    if (document.hidden) return;
-    for (const g of connectedPads()) {
-        const before = wasDown[g.index] || [];
-        let pressed = false;
-        g.buttons.forEach((b, i) => { if (b.pressed && !before[i]) pressed = true; });
-        wasDown[g.index] = g.buttons.map(b => b.pressed);
-        if (!pressed || Date.now() - lastAction < 350) continue;
-        lastAction = Date.now();
-        const what = remoteButton();
-        if (what === 'paused') showToast('Paused by button');
-        else if (what === 'resumed') showToast('Resumed by button');
-    }
-}
-
-// Android also turns the A button into an Enter key press. While a drill is on screen
-// that must not "click" a button behind it, so Enter and Space are blocked then.
-function blockKeys(e) {
-    if (on && isRunActive() && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
-}
-
-function startPolling() { if (!timer) timer = setInterval(poll, 60); }
-function stopPolling() { clearInterval(timer); timer = null; }
 
 export function setRemoteOn(val) {
     on = !!val;
     try { localStorage.setItem(KEYS.remote, on ? '1' : '0'); } catch (e) { /* not saved */ }
-    if (on) startPolling(); else { stopPolling(); disconnectClicker(); }
+    if (!on) disconnectClicker();
     updateRemoteUI();
 }
 
@@ -85,24 +49,44 @@ function onClick(e) {
 }
 
 async function setupClicker() {
-    const server = await clicker.gatt.connect();
-    let subs = 0;
+    let server;
+    try { server = await clicker.gatt.connect(); }
+    catch (e) { log(`Clicker: connect failed: ${e.name} ${e.message}`); throw new Error('cannot connect (' + e.message + ')'); }
+    let subs = 0, found = 0, lastErr = '';
     for (const uuid of CLICKER_SERVICES) {
         let svc;
-        try { svc = await server.getPrimaryService(uuid); } catch (e) { continue; }
-        for (const ch of await svc.getCharacteristics()) {
-            if (!(ch.properties.notify || ch.properties.indicate)) continue;
-            await ch.startNotifications();
-            if (!ch.__novaClick) { ch.addEventListener('characteristicvaluechanged', onClick); ch.__novaClick = true; }
-            subs++;
+        try { svc = await server.getPrimaryService(uuid); }
+        catch (e) { log(`Clicker: no service ${uuid.toString(16)}`); continue; }
+        let chars = [];
+        try { chars = await svc.getCharacteristics(); }
+        catch (e) { log(`Clicker: service ${uuid.toString(16)}: ${e.message}`); continue; }
+        for (const ch of chars) {
+            const p = ch.properties;
+            const flags = ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => p[k]).join(',');
+            log(`Clicker: ${uuid.toString(16)} / ${ch.uuid.slice(4, 8)} [${flags}]`);
+            if (!(p.notify || p.indicate)) continue;
+            found++;
+            // One refusing channel must not stop the others
+            try {
+                await ch.startNotifications();
+                if (!ch.__novaClick) { ch.addEventListener('characteristicvaluechanged', onClick); ch.__novaClick = true; }
+                subs++;
+                log(`Clicker: listening on ${ch.uuid.slice(4, 8)}`);
+            } catch (e) {
+                lastErr = e.message;
+                log(`Clicker: ${ch.uuid.slice(4, 8)} refused: ${e.name} ${e.message}`);
+            }
         }
     }
-    if (!subs) throw new Error('no button found on this device');
+    if (!subs) {
+        throw new Error(found ? `button channel refused (${lastErr})` : 'no button channel found (FFE0 / FFF0)');
+    }
     // No alarm beep when the connection drops (Link Loss alert level = 0)
     try {
         const ll = await server.getPrimaryService(LINK_LOSS);
         await (await ll.getCharacteristic(ALERT_LEVEL)).writeValue(new Uint8Array([0]));
-    } catch (e) { /* not every clicker has it */ }
+        log('Clicker: alarm on disconnect switched off');
+    } catch (e) { log('Clicker: alarm setting not available'); }
     clickerOk = true;
     reconnectTries = 0;
     log(`Clicker connected: ${clicker.name || 'no name'} (${subs} button channel${subs === 1 ? '' : 's'})`);
@@ -146,9 +130,10 @@ window.clickerButton = async () => {
     clicker = dev;
     reconnectTries = 0;
     dev.addEventListener('gattserverdisconnected', () => { if (clicker === dev) onClickerLost(); });
+    log(`Clicker: picked ${dev.name || 'no name'}`);
     try { await setupClicker(); showToast('Clicker connected'); }
     catch (e) {
-        showToast('Clicker: ' + e.message);
+        showToast('Clicker: ' + e.message + '. Details: Settings > Debug log');
         clicker = null;
         try { dev.gatt.disconnect(); } catch (x) { /* ignore */ }
         updateRemoteUI();
@@ -163,29 +148,15 @@ export function updateRemoteUI() {
     sw.classList.toggle('on', on);
     card.hidden = !on;
     if (!on) return;
-    const cDot = document.getElementById('clicker-dot');
-    if (cDot) {
-        cDot.classList.toggle('on', clickerOk);
-        document.getElementById('clicker-title').textContent = clickerOk ? 'Clicker connected'
-            : (clicker ? 'Clicker reconnecting...' : 'No clicker connected');
-        document.getElementById('clicker-name').textContent = clicker
-            ? (clicker.name || 'Bluetooth clicker')
-            : 'iTAG key finder or similar. Do not pair it in the phone\'s Bluetooth settings.';
-        document.getElementById('clicker-btn').textContent = clicker ? 'Disconnect clicker' : 'Connect clicker';
-    }
-    const pad = connectedPads()[0];
-    document.getElementById('remote-dot').classList.toggle('on', !!pad);
-    document.getElementById('remote-title').textContent = pad ? 'Controller connected' : 'No controller found';
-    document.getElementById('remote-name').textContent = pad
-        ? (pad.id.replace(/\s*\(.*$/, '') || 'Game controller')
-        : 'Pair it in Bluetooth settings, then press any button on it.';
+    document.getElementById('clicker-dot').classList.toggle('on', clickerOk);
+    document.getElementById('clicker-title').textContent = clickerOk ? 'Clicker connected'
+        : (clicker ? 'Clicker reconnecting...' : 'No clicker connected');
+    document.getElementById('clicker-name').textContent = clicker
+        ? (clicker.name || 'Bluetooth clicker')
+        : 'iTAG key finder or similar. Do not pair it in the phone\'s Bluetooth settings.';
+    document.getElementById('clicker-btn').textContent = clicker ? 'Disconnect clicker' : 'Connect clicker';
 }
 
 export function initRemote() {
-    window.addEventListener('gamepadconnected', updateRemoteUI);
-    window.addEventListener('gamepaddisconnected', updateRemoteUI);
-    document.addEventListener('keydown', blockKeys, true);
-    document.addEventListener('keyup', blockKeys, true);
-    if (on) startPolling();
     updateRemoteUI();
 }
