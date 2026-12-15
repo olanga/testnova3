@@ -26,6 +26,7 @@
 <div id="big">Waiting<small id="count">0 presses</small></div>
 <button id="beep" class="sec" disabled>Make the tag beep (test)</button>
 <button id="disc" class="sec" disabled>Disconnect</button>
+<button id="copylog" class="sec">Copy log</button>
 <div id="log"></div>
 
 <script>
@@ -151,6 +152,17 @@ function pollPads(){
   requestAnimationFrame(pollPads);
 }
 requestAnimationFrame(pollPads);
+
+$('copylog').onclick = async () => {
+  try { await navigator.clipboard.writeText($('log').textContent); $('copylog').textContent = 'Copied'; }
+  catch (e) {
+    // Fallback: select the log so it can be copied by hand
+    const r = document.createRange(); r.selectNodeContents($('log'));
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    $('copylog').textContent = 'Selected - tap Copy';
+  }
+  setTimeout(() => $('copylog').textContent = 'Copy log', 2500);
+};
 
 $('connect').onclick = connect;
 $('disc').onclick = () => { if (device && device.gatt.connected) device.gatt.disconnect(); };
