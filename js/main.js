@@ -42,7 +42,6 @@ import {
 } from './ui.js';
 
 import { showToast, unlockAudio } from './utils.js';
-import { remoteIsOn, setRemoteOn, initRemote } from './remote.js';
 import { initScreens, renderAll, chooseLevel, chooseMode, commitRunInputs } from './screens.js';
 
 import { 
@@ -66,7 +65,6 @@ document.addEventListener('DOMContentLoaded', () => {
     updateStatsUI();
     setupEventListeners();
     showGoalValue();
-    initRemote();
     // Goal field: Enter / Done closes the keyboard, and so does a tap anywhere else
     const goalInput = document.getElementById('goal-input');
     goalInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') goalInput.blur(); });
@@ -137,9 +135,6 @@ window.toggleDebugLog = () => {
     const sw = document.getElementById('switch-debug');
     if (sw) sw.classList.toggle('on', !!box && box.style.display === 'block');
 };
-
-// Remote button (game controller), experimental
-window.toggleRemote = () => setRemoteOn(!remoteIsOn());
 
 // Test ball with reps: off = Test ball plays 1 ball, on = as many as the ball's Reps
 window.toggleTestReps = () => {

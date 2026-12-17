@@ -118,7 +118,6 @@ Open the Settings with the gear icon on the home screen.
   * **Countdown:** start delay before a drill, 0-5 seconds (0 = start immediately).
   * **Session goal:** training goal in minutes with signal tone, empty or 0 = off (max 999).
   * **Test ball with reps (off by default):** off, Test ball in the drill editor plays 1 ball; on, it plays as many balls as the ball's Reps, with a ball counter and a big STOP.
-  * **Bluetooth clicker (experimental, off by default):** pause, resume and stop without touching the phone, with an iTAG key finder or a similar Bluetooth tag. Connect the robot first, then tap **Connect clicker** and pick the tag from the list (do not pair it in the phone's Bluetooth settings). **One press** pauses or resumes, and skips the countdown; **two quick presses** stop. Works in drills, Test drill and Test ball. If the connection drops, the app reconnects by itself; after the page is reloaded the clicker has to be connected again. Not every tag works: if connecting fails, the debug log shows why.
   * **Debug log:** shows the Bluetooth log at the bottom of the page, useful for bug reports.
   * **Statistics:** your training time per week and month (see below).
   * **Reset statistics / Factory reset:** both ask for confirmation. Reset statistics sets balls, drills and training time to zero and deletes the training history. Factory reset deletes all your own collections and drills, resets the Nova collections and the statistics.
