@@ -36,28 +36,35 @@ const log = m => { logEl.textContent += new Date().toLocaleTimeString() + '  ' +
 
 if (!navigator.bluetooth) log('Web Bluetooth is not available in this browser. Use Chrome on Android.');
 
-const SERVICES = [
-  0xffe0, 0xfff0, 0xffe5, 0xfee7, 0x1802, 0x1803, 0x1804, 0x180f, 0x180a, 0x1800, 0x1801,
-  '0000ffe0-0000-1000-8000-00805f9b34fb',
-  'battery_service', 'immediate_alert', 'link_loss', 'tx_power', 'device_information'
-];
+// Full 128-bit UUIDs only: Bluefy (iPhone) rejects short numbers and names
+const full = n => '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
+const SERVICES = [0xffe0, 0xfff0, 0xffe5, 0xfee7, 0x1802, 0x1803, 0x1804, 0x180f, 0x180a].map(full);
+
+// Show any error in full, also odd ones without name/message
+function errText(e) {
+  if (!e) return String(e);
+  if (e.name || e.message) return (e.name || 'Error') + ' - ' + (e.message || '');
+  try { return 'raw: ' + JSON.stringify(e); } catch (_) { return 'raw: ' + String(e); }
+}
 
 let device = null, server = null, presses = 0, alertChar = null;
-let pollTimer = null;
+let pollTimer = null, pollReading = false;
 
 // Fallback test: read a channel repeatedly and log every change of its value
 function startPolling(c) {
   let last = null, reads = 0, busy = false;
-  log('  POLL: reading ' + c.uuid.slice(4,8) + ' 5x per second. Press the button now, also hold it.');
+  log('  POLL: reading ' + c.uuid.toLowerCase().slice(4,8) + ' 5x per second. Press the button now, also hold it.');
   pollTimer = setInterval(async () => {
     if (busy || !device || !device.gatt.connected) return;
     busy = true;
     try {
+      pollReading = true;
       const v = await c.readValue();
+      pollReading = false;
       reads++;
       const h = hex(v);
       if (h !== last) { log('  POLL value: ' + (h || '(empty)') + (last === null ? ' (first read)' : '  <== CHANGED')); if (last !== null) onPress(c.uuid, v); last = h; }
-    } catch (e) { log('  POLL read failed: ' + e.message); clearInterval(pollTimer); }
+    } catch (e) { pollReading = false; log('  POLL read failed: ' + e.message); clearInterval(pollTimer); }
     busy = false;
   }, 200);
 }
@@ -70,7 +77,7 @@ function onPress(uuid, dv){
   $('big').firstChild.textContent = 'PRESSED';
   $('big').classList.add('hit');
   if (navigator.vibrate) navigator.vibrate(80);
-  log('NOTIFY ' + uuid.slice(4,8) + ' value ' + hex(dv));
+  log('NOTIFY ' + uuid.toLowerCase().slice(4,8) + ' value ' + hex(dv));
   clearTimeout(onPress.t);
   onPress.t = setTimeout(() => { $('big').firstChild.textContent = 'Waiting'; $('big').classList.remove('hit'); }, 600);
 }
@@ -78,7 +85,14 @@ function onPress(uuid, dv){
 async function connect(){
   try {
     log('Scanning... pick your tag in the list');
-    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
+    try {
+      device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
+    } catch (e) {
+      if (e && e.name === 'NotFoundError') throw e;   // user closed the list
+      log('Scan with service list refused: ' + errText(e));
+      log('Trying again with the tag service only...');
+      device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [full(0xffe0)] });
+    }
     log('Chosen: ' + (device.name || '(no name)') + '  ' + device.id.slice(0,8));
     device.addEventListener('gattserverdisconnected', () => {
       log('Disconnected'); clearInterval(pollTimer);
@@ -92,41 +106,44 @@ async function connect(){
     log('Services found: ' + services.length);
     let subs = 0;
     for (const s of services) {
-      log('Service ' + s.uuid.slice(4,8));
+      log('Service ' + s.uuid.toLowerCase().slice(4,8));
       let chars = [];
       try { chars = await s.getCharacteristics(); } catch (e) { log('  cannot list: ' + e.message); }
       for (const c of chars) {
         const p = c.properties;
         const flags = ['read','write','writeWithoutResponse','notify','indicate'].filter(k => p[k]).join(',');
-        log('  Char ' + c.uuid.slice(4,8) + '  [' + flags + ']');
-        if (c.uuid.startsWith('00002a06')) { alertChar = c; $('beep').disabled = false; }
+        log('  Char ' + c.uuid.toLowerCase().slice(4,8) + '  [' + flags + ']');
+        if (c.uuid.toLowerCase().startsWith('00002a06')) { alertChar = c; $('beep').disabled = false; }
         // Descriptors (2902 = the switch Chrome needs for notifications)
         let ds = [];
         try {
           ds = await c.getDescriptors();
-          log('    descriptors: ' + (ds.length ? ds.map(d => d.uuid.slice(4,8)).join(', ') : 'none'));
+          log('    descriptors: ' + (ds.length ? ds.map(d => d.uuid.toLowerCase().slice(4,8)).join(', ') : 'none'));
         } catch (e) { log('    descriptors: ' + e.message); }
         if (p.notify || p.indicate) {
           // Listen first: if the browser passes messages on anyway, they show up here
-          c.addEventListener('characteristicvaluechanged', e => { log('  EVENT from ' + c.uuid.slice(4,8)); onPress(c.uuid, e.target.value); });
+          c.addEventListener('characteristicvaluechanged', e => {
+            if (pollReading && hex(e.target.value) === '00') return;   // echo of our own read, not the button
+            log('  EVENT from ' + c.uuid.toLowerCase().slice(4,8)); onPress(c.uuid, e.target.value);
+          });
           try {
             await c.startNotifications();
             subs++;
-            log('  listening on ' + c.uuid.slice(4,8));
+            log('  listening on ' + c.uuid.toLowerCase().slice(4,8));
           } catch (e) {
             log('  subscribe failed: ' + e.name + ' ' + e.message);
             // Experiment: this tag reports its switch as 0229 (bytes swapped). Write 01 00 to it
             // directly, as the tag's own app does, then try startNotifications once more.
-            const odd = ds.find(d => d.uuid.startsWith('00000229'));
+            const odd = ds.find(d => d.uuid.toLowerCase().startsWith('00000229'));
             if (odd) {
               try {
                 await odd.writeValue(new Uint8Array([1, 0]));
-                log('  EXPERIMENT: wrote 01 00 to descriptor 0229 of ' + c.uuid.slice(4,8) + ' (OK)');
-                try { await c.startNotifications(); subs++; log('  listening on ' + c.uuid.slice(4,8) + ' (after write)'); }
+                log('  EXPERIMENT: wrote 01 00 to descriptor 0229 of ' + c.uuid.toLowerCase().slice(4,8) + ' (OK)');
+                try { await c.startNotifications(); subs++; log('  listening on ' + c.uuid.toLowerCase().slice(4,8) + ' (after write)'); }
                 catch (e2) { log('  EXPERIMENT: startNotifications again: ' + e2.message); }
               } catch (e3) { log('  EXPERIMENT: write to 0229 failed: ' + e3.name + ' ' + e3.message); }
             }
-            if (p.read && !pollTimer && c.uuid.startsWith('0000ffe1')) startPolling(c);
+            if (p.read && !pollTimer && c.uuid.toLowerCase().startsWith('0000ffe1')) startPolling(c);
           }
         }
       }
@@ -134,7 +151,7 @@ async function connect(){
     log(subs ? 'Ready. Press the button on the tag now.'
       : (pollTimer ? 'Notifications refused - experiment and polling running. Press the button a few times: look for EVENT or CHANGED lines.' : 'No notify channel found. Tell Claude the log above.'));
   } catch (e) {
-    log('Error: ' + e.name + ' - ' + e.message);
+    log('Error: ' + errText(e));
   }
 }
 
