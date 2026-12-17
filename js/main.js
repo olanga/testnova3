@@ -54,6 +54,7 @@ import {
 } from './runner.js';
 
 import { downloadDrill } from './cloud.js';
+import { remoteIsOn, setRemoteOn, initRemote } from './remote.js';
 import { importCollectionsCsv, exportCollectionsCsv } from './csv.js';
 import { sanitizeSteps, cleanName } from './validate.js';
 
@@ -64,6 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initScreens();
     updateStatsUI();
     setupEventListeners();
+    initRemote();
     showGoalValue();
     // Goal field: Enter / Done closes the keyboard, and so does a tap anywhere else
     const goalInput = document.getElementById('goal-input');
@@ -137,6 +139,9 @@ window.toggleDebugLog = () => {
 };
 
 // Test ball with reps: off = Test ball plays 1 ball, on = as many as the ball's Reps
+// Remote key (Enter from a Bluetooth remote), experimental
+window.toggleRemote = () => setRemoteOn(!remoteIsOn());
+
 window.toggleTestReps = () => {
     let on = false;
     try { on = localStorage.getItem(KEYS.testReps) !== '1'; localStorage.setItem(KEYS.testReps, on ? '1' : '0'); } catch (e) { /* not saved */ }

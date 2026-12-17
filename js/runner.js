@@ -615,7 +615,7 @@ export function stopRun() {
     log("Drill Stopped");
 }
 
-// Remote button (not wired to any device at the moment): during the countdown it skips it,
+// Remote key (js/remote.js): during the countdown it skips it,
 // during a drill, Test drill or Test ball it pauses / resumes. Returns what it did, or null.
 export function remoteButton() {
     if (isTestMode) {
