@@ -101,25 +101,38 @@ async function connect(){
         log('  Char ' + c.uuid.slice(4,8) + '  [' + flags + ']');
         if (c.uuid.startsWith('00002a06')) { alertChar = c; $('beep').disabled = false; }
         // Descriptors (2902 = the switch Chrome needs for notifications)
+        let ds = [];
         try {
-          const ds = await c.getDescriptors();
+          ds = await c.getDescriptors();
           log('    descriptors: ' + (ds.length ? ds.map(d => d.uuid.slice(4,8)).join(', ') : 'none'));
         } catch (e) { log('    descriptors: ' + e.message); }
         if (p.notify || p.indicate) {
+          // Listen first: if the browser passes messages on anyway, they show up here
+          c.addEventListener('characteristicvaluechanged', e => { log('  EVENT from ' + c.uuid.slice(4,8)); onPress(c.uuid, e.target.value); });
           try {
             await c.startNotifications();
-            c.addEventListener('characteristicvaluechanged', e => onPress(c.uuid, e.target.value));
             subs++;
             log('  listening on ' + c.uuid.slice(4,8));
           } catch (e) {
             log('  subscribe failed: ' + e.name + ' ' + e.message);
-            if (p.read && !pollTimer) startPolling(c);
+            // Experiment: this tag reports its switch as 0229 (bytes swapped). Write 01 00 to it
+            // directly, as the tag's own app does, then try startNotifications once more.
+            const odd = ds.find(d => d.uuid.startsWith('00000229'));
+            if (odd) {
+              try {
+                await odd.writeValue(new Uint8Array([1, 0]));
+                log('  EXPERIMENT: wrote 01 00 to descriptor 0229 of ' + c.uuid.slice(4,8) + ' (OK)');
+                try { await c.startNotifications(); subs++; log('  listening on ' + c.uuid.slice(4,8) + ' (after write)'); }
+                catch (e2) { log('  EXPERIMENT: startNotifications again: ' + e2.message); }
+              } catch (e3) { log('  EXPERIMENT: write to 0229 failed: ' + e3.name + ' ' + e3.message); }
+            }
+            if (p.read && !pollTimer && c.uuid.startsWith('0000ffe1')) startPolling(c);
           }
         }
       }
     }
     log(subs ? 'Ready. Press the button on the tag now.'
-      : (pollTimer ? 'Notifications refused - polling test running. Press the button a few times.' : 'No notify channel found. Tell Claude the log above.'));
+      : (pollTimer ? 'Notifications refused - experiment and polling running. Press the button a few times: look for EVENT or CHANGED lines.' : 'No notify channel found. Tell Claude the log above.'));
   } catch (e) {
     log('Error: ' + e.name + ' - ' + e.message);
   }
