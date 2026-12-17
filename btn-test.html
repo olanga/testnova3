@@ -53,7 +53,7 @@ let pollTimer = null, pollReading = false;
 // Fallback test: read a channel repeatedly and log every change of its value
 function startPolling(c) {
   let last = null, reads = 0, busy = false;
-  log('  POLL: reading ' + c.uuid.toLowerCase().slice(4,8) + ' 5x per second. Press the button now, also hold it.');
+  log('  POLL: reading ' + sid(c.uuid) + ' 5x per second. Press the button now, also hold it.');
   pollTimer = setInterval(async () => {
     if (busy || !device || !device.gatt.connected) return;
     busy = true;
@@ -69,6 +69,9 @@ function startPolling(c) {
   }, 200);
 }
 
+// Chrome gives full UUIDs, Bluefy short ones like 'FFE1'
+function sid(u){ u = String(u).toLowerCase(); return u.length === 36 ? u.slice(4,8) : u; }
+
 function hex(dv){ return [...new Uint8Array(dv.buffer)].map(b => b.toString(16).padStart(2,'0')).join(' '); }
 
 function onPress(uuid, dv){
@@ -77,7 +80,7 @@ function onPress(uuid, dv){
   $('big').firstChild.textContent = 'PRESSED';
   $('big').classList.add('hit');
   if (navigator.vibrate) navigator.vibrate(80);
-  log('NOTIFY ' + uuid.toLowerCase().slice(4,8) + ' value ' + hex(dv));
+  log('NOTIFY ' + sid(uuid) + ' value ' + hex(dv));
   clearTimeout(onPress.t);
   onPress.t = setTimeout(() => { $('big').firstChild.textContent = 'Waiting'; $('big').classList.remove('hit'); }, 600);
 }
@@ -106,44 +109,49 @@ async function connect(){
     log('Services found: ' + services.length);
     let subs = 0;
     for (const s of services) {
-      log('Service ' + s.uuid.toLowerCase().slice(4,8));
+      log('Service ' + sid(s.uuid) + '   (raw: ' + s.uuid + ')');
       let chars = [];
       try { chars = await s.getCharacteristics(); } catch (e) { log('  cannot list: ' + e.message); }
       for (const c of chars) {
         const p = c.properties;
         const flags = ['read','write','writeWithoutResponse','notify','indicate'].filter(k => p[k]).join(',');
-        log('  Char ' + c.uuid.toLowerCase().slice(4,8) + '  [' + flags + ']');
-        if (c.uuid.toLowerCase().startsWith('00002a06')) { alertChar = c; $('beep').disabled = false; }
+        log('  Char ' + sid(c.uuid) + '  [' + flags + ']');
+        if (sid(c.uuid) === '2a06') { alertChar = c; $('beep').disabled = false; }
         // Descriptors (2902 = the switch Chrome needs for notifications)
         let ds = [];
         try {
           ds = await c.getDescriptors();
-          log('    descriptors: ' + (ds.length ? ds.map(d => d.uuid.toLowerCase().slice(4,8)).join(', ') : 'none'));
+          log('    descriptors: ' + (ds.length ? ds.map(d => sid(d.uuid)).join(', ') : 'none'));
         } catch (e) { log('    descriptors: ' + e.message); }
         if (p.notify || p.indicate) {
           // Listen first: if the browser passes messages on anyway, they show up here
           c.addEventListener('characteristicvaluechanged', e => {
             if (pollReading && hex(e.target.value) === '00') return;   // echo of our own read, not the button
-            log('  EVENT from ' + c.uuid.toLowerCase().slice(4,8)); onPress(c.uuid, e.target.value);
+            log('  EVENT from ' + sid(c.uuid)); onPress(c.uuid, e.target.value);
           });
           try {
             await c.startNotifications();
             subs++;
-            log('  listening on ' + c.uuid.toLowerCase().slice(4,8));
+            log('  listening on ' + sid(c.uuid));
+            const odd = ds.find(d => ['0229','2902'].includes(sid(d.uuid)));
+            if (odd) {
+              try { await odd.writeValue(new Uint8Array([1, 0])); log('  EXPERIMENT: wrote 01 00 to descriptor ' + sid(odd.uuid) + ' (OK)'); }
+              catch (e4) { log('  EXPERIMENT: write to ' + sid(odd.uuid) + ' failed: ' + errText(e4)); }
+            }
           } catch (e) {
             log('  subscribe failed: ' + e.name + ' ' + e.message);
             // Experiment: this tag reports its switch as 0229 (bytes swapped). Write 01 00 to it
             // directly, as the tag's own app does, then try startNotifications once more.
-            const odd = ds.find(d => d.uuid.toLowerCase().startsWith('00000229'));
+            const odd = ds.find(d => sid(d.uuid) === '0229');
             if (odd) {
               try {
                 await odd.writeValue(new Uint8Array([1, 0]));
-                log('  EXPERIMENT: wrote 01 00 to descriptor 0229 of ' + c.uuid.toLowerCase().slice(4,8) + ' (OK)');
-                try { await c.startNotifications(); subs++; log('  listening on ' + c.uuid.toLowerCase().slice(4,8) + ' (after write)'); }
+                log('  EXPERIMENT: wrote 01 00 to descriptor 0229 of ' + sid(c.uuid) + ' (OK)');
+                try { await c.startNotifications(); subs++; log('  listening on ' + sid(c.uuid) + ' (after write)'); }
                 catch (e2) { log('  EXPERIMENT: startNotifications again: ' + e2.message); }
               } catch (e3) { log('  EXPERIMENT: write to 0229 failed: ' + e3.name + ' ' + e3.message); }
             }
-            if (p.read && !pollTimer && c.uuid.toLowerCase().startsWith('0000ffe1')) startPolling(c);
+            if (p.read && !pollTimer && sid(c.uuid) === 'ffe1') startPolling(c);
           }
         }
       }
