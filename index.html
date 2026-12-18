@@ -149,7 +149,7 @@
             <div class="set-item"><div>Session goal (min)<div class="set-sub">Tone when reached. 0 = no goal</div></div>
                 <input id="goal-input" class="goal-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="0" autocomplete="off" enterkeyhint="done" aria-label="Session goal in minutes" oninput="window.goalTyped(this)" onblur="window.goalDone()">
             </div>
-            <div class="set-item" onclick="window.toggleRemote()"><div>Remote key (experimental)<div class="set-sub">Bluetooth remote sending F9 (Android, with Key Mapper): pause, resume, stop</div></div><span class="switch" id="switch-remote"></span></div>
+            <div class="set-item" onclick="window.toggleRemote()"><div>Remote key (experimental)<div class="set-sub">Bluetooth remote sending F9 (Android, with Key Mapper) or a media remote's Play/Pause: pause, resume, stop</div></div><span class="switch" id="switch-remote"></span></div>
             <div class="set-item" onclick="window.toggleMqtt()"><div>MQTT remote (experimental)<div class="set-sub">Pause, resume and stop by messages from a MQTT broker, for example from a Home Assistant button</div></div><span class="switch" id="switch-mqtt"></span></div>
             <div class="set-item" onclick="window.toggleTestReps()"><div>Test ball with reps<div class="set-sub">Off: Test ball plays 1 ball. On: as many balls as the ball's Reps.</div></div><span class="switch" id="switch-testreps"></span></div>
             <div class="set-item" onclick="window.toggleDebugLog()">Debug log <span class="switch" id="switch-debug"></span></div>

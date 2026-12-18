@@ -1,13 +1,18 @@
 // Optional remote key (experimental), off by default.
 // A Bluetooth remote (for example a cheap selfie remote) paired in the phone's Bluetooth settings
 // sends a key press. The Android app Key Mapper turns the remote's button into the F9 key,
-// and this file reacts to F9:
+// or a media remote sends MediaPlayPause (keyCode 179) by itself. This file reacts to both:
 // 1 press: pause / resume (drill, Test drill, Test ball), skips the countdown. 2 quick presses: stop.
 import { KEYS } from './constants.js';
 import { remoteButton, remoteStop, isRunActive } from './runner.js';
 import { showToast } from './utils.js';
 
-const REMOTE_KEY = 'F9';
+const REMOTE_KEYS = ['F9', 'MediaPlayPause'];
+const REMOTE_KEYCODES = [120, 179];   // F9, MediaPlayPause (for browsers that leave e.key empty)
+
+function isRemoteKey(e) {
+    return REMOTE_KEYS.includes(e.key) || REMOTE_KEYCODES.includes(e.keyCode);
+}
 const DOUBLE_MS = 600;      // second press within this time = STOP
 const BOUNCE_MS = 150;      // one press can arrive twice
 
@@ -25,7 +30,7 @@ export function setRemoteOn(val) {
 }
 
 function onKey(e) {
-    if (!on || e.key !== REMOTE_KEY || !isRunActive()) return;   // no drill on screen: nothing to do
+    if (!on || !isRemoteKey(e) || !isRunActive()) return;   // no drill on screen: nothing to do
     // The key is used up here, the page does nothing else with it
     e.preventDefault();
     e.stopPropagation();
