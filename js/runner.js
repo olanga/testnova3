@@ -631,6 +631,23 @@ export function remoteButton() {
     return isPaused ? 'paused' : 'resumed';
 }
 
+// Remote "pause" / "resume" only (MQTT): does nothing when the drill is already in that state
+export function remotePause() {
+    if (!isRunning || isPaused) return false;
+    if (!isTestMode && !ui.overlay.classList.contains('open')) return false;
+    togglePause();
+    if (isTestMode) markTestPaused(true);
+    return true;
+}
+
+export function remoteResume() {
+    if (!isRunning || !isPaused) return false;
+    if (!isTestMode && !ui.overlay.classList.contains('open')) return false;
+    togglePause();
+    if (isTestMode) markTestPaused(false);
+    return true;
+}
+
 // Remote "stop": drill, countdown, Test drill or Test ball
 export function remoteStop() {
     if (!isRunActive()) return false;

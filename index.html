@@ -55,7 +55,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.2.4</div>
+        <div class="app-version">v.3.3.0</div>
     </div>
 
     </div><!-- /screen-home -->
@@ -150,8 +150,28 @@
                 <input id="goal-input" class="goal-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="0" autocomplete="off" enterkeyhint="done" aria-label="Session goal in minutes" oninput="window.goalTyped(this)" onblur="window.goalDone()">
             </div>
             <div class="set-item" onclick="window.toggleRemote()"><div>Remote key (experimental)<div class="set-sub">Bluetooth remote sending F9 (Android, with Key Mapper): pause, resume, stop</div></div><span class="switch" id="switch-remote"></span></div>
+            <div class="set-item" onclick="window.toggleMqtt()"><div>MQTT remote (experimental)<div class="set-sub">Pause, resume and stop by messages from a MQTT broker, for example from a Home Assistant button</div></div><span class="switch" id="switch-mqtt"></span></div>
             <div class="set-item" onclick="window.toggleTestReps()"><div>Test ball with reps<div class="set-sub">Off: Test ball plays 1 ball. On: as many balls as the ball's Reps.</div></div><span class="switch" id="switch-testreps"></span></div>
             <div class="set-item" onclick="window.toggleDebugLog()">Debug log <span class="switch" id="switch-debug"></span></div>
+        </div>
+
+        <div id="mqtt-settings" hidden>
+            <div class="set-sec">MQTT remote</div>
+            <div class="set-grp">
+                <div class="mqtt-status"><span id="mqtt-dot" class="mqtt-dot"></span><div><div id="mqtt-title" class="mqtt-title">Not connected</div><div id="mqtt-sub" class="mqtt-sub"></div></div><button type="button" class="mqtt-btn" onclick="window.mqttReconnect()">Reconnect</button></div>
+                <div class="mqtt-field"><label for="mqtt-url">Broker address</label><input id="mqtt-url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="wss://test.mosquitto.org:8081" inputmode="url" onchange="window.setMqttField('url', this.value)"><div class="mqtt-hint" id="mqtt-url-hint"></div></div>
+                <div class="mqtt-field"><label for="mqtt-user">Username (optional)</label><input id="mqtt-user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="window.setMqttField('user', this.value)"></div>
+                <div class="mqtt-field"><label for="mqtt-pass">Password (optional)</label><input id="mqtt-pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="window.setMqttField('pass', this.value)"><div class="mqtt-hint">Kept in this browser only.</div></div>
+                <div class="mqtt-field"><label for="mqtt-topic">Topic</label><input id="mqtt-topic" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="window.setMqttField('topic', this.value)"><div class="mqtt-hint">Nova listens to this topic.</div></div>
+            </div>
+            <div class="set-sec">Message text for each action</div>
+            <div class="set-grp">
+                <div class="mqtt-pay"><label for="mqtt-pause">Pause<span>Pauses the drill</span></label><input id="mqtt-pause" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="window.setMqttField('pause', this.value)"></div>
+                <div class="mqtt-pay"><label for="mqtt-resume">Resume<span>Continues after a pause</span></label><input id="mqtt-resume" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="window.setMqttField('resume', this.value)"></div>
+                <div class="mqtt-pay"><label for="mqtt-stop">Stop<span>Stops a drill, Test drill or Test ball</span></label><input id="mqtt-stop" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="window.setMqttField('stop', this.value)"></div>
+                <div class="mqtt-pay"><label for="mqtt-toggle">Toggle<span>One button: pause, or resume if paused. Skips the countdown.</span></label><input id="mqtt-toggle" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="window.setMqttField('toggle', this.value)"></div>
+            </div>
+            <div class="mqtt-note">An action runs when the message text on the topic equals its text here. Case and spaces are ignored. JSON with an &quot;action&quot; field (Zigbee2MQTT) works too. Leave one empty to switch that action off.</div>
         </div>
 
         <div class="set-sec">Data</div>

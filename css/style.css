@@ -1375,3 +1375,32 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 /* Settings rows: keep the text clear of the switch / field on the right */
 .set-item > div:has(> .set-sub) { flex: 1; min-width: 0; padding-right: 14px; }
 
+
+/* --- MQTT remote (experimental) --- */
+.mqtt-status { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.mqtt-status > div { flex: 1; min-width: 0; }
+.mqtt-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+.mqtt-dot.connected { background: #00b894; }
+.mqtt-dot.connecting { background: #fdcb6e; }
+.mqtt-dot.error { background: var(--danger); }
+.mqtt-title { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.mqtt-title.bad { color: var(--danger); }
+.mqtt-sub { font-size: 0.75rem; color: var(--text-light); margin-top: 2px; line-height: 1.35; overflow-wrap: anywhere; }
+.mqtt-btn { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--primary); background: var(--primary-dim); color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.mqtt-field { padding: 10px 16px 11px; border-bottom: 1px solid var(--border); }
+.mqtt-field:last-child { border-bottom: none; }
+.mqtt-field label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-light); margin-bottom: 5px; }
+.mqtt-field input, .mqtt-pay input {
+    box-sizing: border-box; width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); padding: 0 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9rem; outline: none;
+}
+.mqtt-field input:focus, .mqtt-pay input:focus { border-color: var(--primary); }
+.mqtt-field input.bad { border-color: var(--danger); }
+.mqtt-hint { font-size: 0.75rem; color: var(--text-light); margin-top: 5px; line-height: 1.35; }
+.mqtt-hint.bad { color: var(--danger); }
+.mqtt-pay { display: flex; align-items: center; gap: 12px; padding: 9px 16px; min-height: 50px; border-bottom: 1px solid var(--border); }
+.mqtt-pay:last-child { border-bottom: none; }
+.mqtt-pay label { flex: 1; min-width: 0; font-size: 0.95rem; font-weight: 600; color: var(--text); }
+.mqtt-pay label span { display: block; font-size: 0.75rem; font-weight: 400; color: var(--text-light); margin-top: 2px; line-height: 1.35; }
+.mqtt-pay input { width: 128px; height: 38px; flex-shrink: 0; }
+.mqtt-note { margin: 8px 6px 0; font-size: 0.75rem; color: var(--text-light); line-height: 1.4; }

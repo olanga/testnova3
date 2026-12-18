@@ -13,6 +13,7 @@ import { showToast, askText } from './utils.js';
 import { makeSwipeable } from './swipe.js';
 import { renderStats } from './stats.js';
 import { updateRemoteUI } from './remote.js';
+import { updateMqttUI } from './mqtt.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -200,6 +201,7 @@ export function openSettings(push = true) {
     $('countdown-value').textContent = countdownSeconds;
     $('switch-debug').classList.toggle('on', $('log').style.display === 'block');
     updateRemoteUI();
+    updateMqttUI();
     let testReps = false;
     try { testReps = localStorage.getItem(KEYS.testReps) === '1'; } catch (e) { /* off */ }
     $('switch-testreps').classList.toggle('on', testReps);

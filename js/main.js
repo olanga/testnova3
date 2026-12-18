@@ -55,6 +55,7 @@ import {
 
 import { downloadDrill } from './cloud.js';
 import { remoteIsOn, setRemoteOn, initRemote } from './remote.js';
+import { mqttIsOn, setMqttOn, setMqttField, mqttReconnect, initMqtt } from './mqtt.js';
 import { importCollectionsCsv, exportCollectionsCsv } from './csv.js';
 import { sanitizeSteps, cleanName } from './validate.js';
 
@@ -66,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateStatsUI();
     setupEventListeners();
     initRemote();
+    initMqtt();
     showGoalValue();
     // Goal field: Enter / Done closes the keyboard, and so does a tap anywhere else
     const goalInput = document.getElementById('goal-input');
@@ -141,6 +143,11 @@ window.toggleDebugLog = () => {
 // Test ball with reps: off = Test ball plays 1 ball, on = as many as the ball's Reps
 // Remote key (Enter from a Bluetooth remote), experimental
 window.toggleRemote = () => setRemoteOn(!remoteIsOn());
+
+// MQTT remote, experimental
+window.toggleMqtt = () => setMqttOn(!mqttIsOn());
+window.setMqttField = (name, value) => setMqttField(name, value);
+window.mqttReconnect = () => mqttReconnect();
 
 window.toggleTestReps = () => {
     let on = false;
