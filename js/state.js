@@ -1,7 +1,7 @@
 import { DEFAULT_DRILLS, RPM_MIN, RPM_MAX, SPIN_LIMITS, CATEGORIES, KEYS, MAX_COLLECTIONS } from './constants.js';
 import { showToast } from './utils.js';
 import { clearHistory } from './stats.js';
-import { migrateV2ToV3, makeDefaultCollections, NOVA_COLLECTIONS, BANKS } from './migration.js';
+import { migrateV2ToV3, makeDefaultCollections, NOVA_COLLECTIONS, BANKS, RECENT_ID, makeRecentCollection } from './migration.js';
 
 // v3 data: runs once, before anything reads the nova3_* keys below.
 migrateV2ToV3(localStorage);
@@ -103,12 +103,15 @@ export function initData() {
     normalizeDrills();
 
     collections = loadCollections();
+    // "Last played drills" is built in: added on top once (existing users), can be moved but not deleted
+    if (!collections.some(c => c.type === 'recent')) { collections.unshift(makeRecentCollection()); saveCollectionsRaw(); }
 
     // Compatibility views for the current (v2-style) UI
     drillOrder = JSON.parse(JSON.stringify(CATEGORIES));
     userCustomDrills = { "custom-a": [], "custom-b": [], "custom-c": [] };
     collections.forEach(col => {
         if (col.type === 'nova') drillOrder[col.id] = col.drills.map(d => d.key);
+        else if (col.type === 'recent') return;   // only references, the drills belong to other collections
         else userCustomDrills[col.id] = col.drills.map(d => ({ name: d.name, key: d.key }));
     });
 }
@@ -139,7 +142,65 @@ export function collectionDrills(id) {
     const col = getCollection(id);
     if (!col) return [];
     if (col.type === 'nova') return (drillOrder[id] || []).filter(k => currentDrills[k]).map(key => ({ key }));
+    if (col.type === 'recent') return recentDrills();
     return userCustomDrills[id] || [];
+}
+
+// --- Last played drills ---
+export const RECENT_MIN = 5, RECENT_MAX = 50, RECENT_DEFAULT = 20;
+export function getRecentMax() {
+    const n = parseInt(localStorage.getItem(KEYS.recentMax), 10);
+    return Number.isFinite(n) ? Math.min(RECENT_MAX, Math.max(RECENT_MIN, n)) : RECENT_DEFAULT;
+}
+function recentCol() { return collections.find(c => c.type === 'recent'); }
+const isNovaKey = (key) => !key.startsWith('cust_');
+
+// Entries whose drill still exists, with the name to show: [{key, name, level, from, at}]
+export function recentDrills() {
+    const col = recentCol();
+    if (!col) return [];
+    return col.drills.map(e => {
+        const d = currentDrills[e.key];
+        if (!d) return null;
+        if (isNovaKey(e.key)) return Array.isArray(d[e.level]) ? { ...e } : null;
+        const owner = findUserDrill(e.key);
+        return owner ? { ...e, name: owner.entry.name, level: 1 } : null;
+    }).filter(Boolean);
+}
+
+// A drill was played (first ball thrown): put it on top. A Nova drill counts once per level.
+export function recordPlayed(key, level, fromId) {
+    const col = recentCol();
+    if (!col || !currentDrills[key]) return;
+    const lvl = isNovaKey(key) ? level : 1;
+    const old = col.drills.find(e => e.key === key && e.level === lvl);
+    // Started from Last played drills itself: keep the collection it really comes from
+    let from = fromId === RECENT_ID ? (old ? old.from : null) : fromId;
+    if (!from) { const owner = findUserDrill(key); from = owner ? owner.collectionId : null; }
+    col.drills = [{ key, level: lvl, from, at: Date.now() },
+        ...col.drills.filter(e => !(e.key === key && e.level === lvl))].slice(0, getRecentMax());
+    saveCollectionsRaw();
+}
+
+export function setRecentMax(n) {
+    n = Math.min(RECENT_MAX, Math.max(RECENT_MIN, n));
+    localStorage.setItem(KEYS.recentMax, n);
+    const col = recentCol();
+    if (col && col.drills.length > n) { col.drills = col.drills.slice(0, n); saveCollectionsRaw(); }
+    return n;
+}
+
+export function clearRecent() {
+    const col = recentCol();
+    if (col) { col.drills = []; saveCollectionsRaw(); }
+}
+
+// An own drill was renamed (its key changes): the entries follow it
+export function renameRecentKey(oldKey, newKey) {
+    const col = recentCol();
+    if (!col) return;
+    col.drills.forEach(e => { if (e.key === oldKey) e.key = newKey; });
+    saveCollectionsRaw();
 }
 
 // Run settings are remembered per collection (level only matters in the 3 Nova collections)
@@ -249,12 +310,13 @@ export function saveCollections() {
         }
     });
     collections.forEach(col => {
-        if (col.type === 'nova') return;
+        if (col.type === 'nova' || col.type === 'recent') return;
         const list = userCustomDrills[col.id];
         if (list) col.drills = list.map(d => ({ key: d.key, name: d.name }));
     });
-    localStorage.setItem(KEYS.collections, JSON.stringify({ v: 1, collections }));
+    saveCollectionsRaw();
 }
+function saveCollectionsRaw() { localStorage.setItem(KEYS.collections, JSON.stringify({ v: 1, collections })); }
 
 function normalizeDrills() {
     for (let key in currentDrills) {

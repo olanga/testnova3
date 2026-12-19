@@ -2,6 +2,9 @@ import { KEYS } from './constants.js';
 import { 
     initData, 
     setLevel, 
+    getRecentMax,
+    setRecentMax,
+    clearRecent,
     setMode, 
     resetStats, 
     factoryReset,
@@ -159,6 +162,16 @@ window.toggleTestReps = () => {
 };
 
 // Countdown before a drill starts: - / + buttons on the Settings screen (0 - 5 s)
+// Last played drills: how many are kept, and clearing the list
+window.stepRecentMax = (delta) => {
+    const v = Math.round((getRecentMax() + delta * 5) / 5) * 5;   // 5, 10 … 50
+    document.getElementById('recent-max-value').textContent = setRecentMax(v);
+    renderAll();
+};
+window.clearRecent = () => document.getElementById('clear-recent-modal').classList.add('open');
+window.closeClearRecent = () => document.getElementById('clear-recent-modal').classList.remove('open');
+window.performClearRecent = () => { window.closeClearRecent(); clearRecent(); renderAll(); showToast('Last played drills cleared'); };
+
 window.stepCountdown = (delta) => {
     const v = setCountdownSeconds((countdownSeconds || 0) + delta);
     document.getElementById('countdown-value').textContent = v;
@@ -222,6 +235,7 @@ window.handleDrillClick = (key, btn) => {
     commitRunInputs();   // empty or invalid Count / Time / Pause fields are corrected before the start
     document.querySelectorAll('.btn-drill').forEach(b => b.classList.remove('running'));
     btn.classList.add('running');
+    if (btn.dataset.level) setLevel(Number(btn.dataset.level));   // Last played drills: the level that was played
     startDrillSequence(key);
 };
 

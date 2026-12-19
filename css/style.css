@@ -1416,3 +1416,17 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .mqtt-note code { font-size: 0.72rem; overflow-wrap: anywhere; }
 #screen-mqtt .set-grp { margin-top: 12px; }
 #screen-mqtt .set-sec + .set-grp { margin-top: 0; }
+
+/* --- Last played drills --- */
+.collection-icon.recent { color: var(--primary); }
+.btn-drill.recent { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
+.btn-drill.recent .recent-text { display: flex; flex-direction: column; min-width: 0; flex: 1; text-align: left; }
+.btn-drill.recent .recent-name { display: flex; align-items: center; gap: 8px; }
+.btn-drill.recent .recent-level { font-style: normal; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.5px; padding: 2px 6px; border-radius: 8px;
+    background: var(--primary-dim); color: var(--primary); }
+.btn-drill.recent .recent-sub { font-size: 0.75rem; font-weight: 400; letter-spacing: 0; color: var(--text-light); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 30px 22px;
+    border: 2px dashed var(--border); border-radius: 14px; color: var(--text-light); }
+.recent-empty svg { color: var(--primary); margin-bottom: 4px; }
+.recent-empty b { font-size: 0.95rem; color: var(--text); }
+.recent-empty span { font-size: 0.8rem; line-height: 1.45; }

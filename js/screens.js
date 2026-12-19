@@ -6,7 +6,7 @@ import {
     renameCollection, deleteCollection, reorderCollections, validateCollectionName, COLLECTION_NAME_MAX
 } from './state.js';
 import { MAX_COLLECTIONS, KEYS } from './constants.js';
-import { countdownSeconds } from './state.js';
+import { countdownSeconds, getRecentMax } from './state.js';
 import { renderDrillButtons, updateDrillButtonStates, markActiveTheme } from './ui.js';
 import { isRunActive } from './runner.js';
 import { showToast, askText } from './utils.js';
@@ -31,7 +31,10 @@ export function renderHome() {
 
         const icon = document.createElement('div');
         icon.className = 'collection-icon';
-        icon.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a1.5 1.5 0 011.5-1.5h4l2 2h8a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H5a1.5 1.5 0 01-1.5-1.5z"/></svg>';
+        icon.innerHTML = col.type === 'recent'
+            ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a1.5 1.5 0 011.5-1.5h4l2 2h8a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H5a1.5 1.5 0 01-1.5-1.5z"/></svg>';
+        if (col.type === 'recent') icon.classList.add('recent');
         row.appendChild(icon);
 
         const name = document.createElement('span');
@@ -113,11 +116,14 @@ export function openCollection(id, push = true) {
     $('collection-title').classList.toggle('editable', col.type === 'user');
     $('collection-hint').textContent = col.type === 'user'
         ? 'Long press a drill to edit it. Swipe left to delete.'
-        : 'Long press a drill to edit it.';
+        : col.type === 'recent'
+            ? 'Newest on top. Long press a drill to edit it: changes go to the drill in its own collection.'
+            : 'Long press a drill to edit it.';
     $('collection-tag').classList.toggle('hidden', col.type !== 'nova');
     $('grp-difficulty').style.display = col.type === 'nova' ? 'flex' : 'none';
     // Only own collections can be renamed (delete: swipe on the home screen)
     $('btn-rename-collection').classList.toggle('hidden', col.type !== 'user');
+    $('btn-share-collection').classList.toggle('hidden', col.type === 'recent');   // nothing of its own to share
 
     const s = getCollectionSettings(id);
     setMode(s.mode);
@@ -183,6 +189,7 @@ window.performDeleteCollection = () => {
 export function openSettings(push = true) {
     $('settings-version').textContent = document.querySelector('#screen-home .app-version').textContent;
     $('countdown-value').textContent = countdownSeconds;
+    $('recent-max-value').textContent = getRecentMax();
     $('switch-debug').classList.toggle('on', $('log').style.display === 'block');
     updateRemoteUI();
     updateMqttUI();
@@ -301,6 +308,12 @@ export function initScreens() {
     });
 
     document.addEventListener('open-collection', (e) => openCollection(e.detail));
+    // Last played drills changes after a drill ran: redraw its list and the counts on the home screen
+    document.addEventListener('run-ended', () => {
+        const col = currentCollectionId && getCollection(currentCollectionId);
+        if (col && col.type === 'recent') renderDrillButtons();
+        renderHome();
+    });
     showHome();
 }
 
