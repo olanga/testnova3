@@ -55,7 +55,7 @@ import {
 
 import { downloadDrill } from './cloud.js';
 import { remoteIsOn, setRemoteOn, initRemote } from './remote.js';
-import { mqttIsOn, setMqttOn, setMqttField, mqttReconnect, initMqtt } from './mqtt.js';
+import { mqttIsOn, setMqttOn, setMqttField, mqttReconnect, initMqtt, setMqttRemote, setMqttReport, sendTestReport, mqttRemoteOn, mqttReportOn } from './mqtt.js';
 import { importCollectionsCsv, exportCollectionsCsv } from './csv.js';
 import { sanitizeSteps, cleanName } from './validate.js';
 
@@ -148,6 +148,9 @@ window.toggleRemote = () => setRemoteOn(!remoteIsOn());
 window.toggleMqtt = () => setMqttOn(!mqttIsOn());
 window.setMqttField = (name, value) => setMqttField(name, value);
 window.mqttReconnect = () => mqttReconnect();
+window.toggleMqttRemote = () => setMqttRemote(!mqttRemoteOn());
+window.toggleMqttReport = () => setMqttReport(!mqttReportOn());
+window.sendTestReport = () => sendTestReport();
 
 window.toggleTestReps = () => {
     let on = false;

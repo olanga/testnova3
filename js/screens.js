@@ -109,6 +109,7 @@ function show(screen) {
     $('screen-collection').classList.toggle('hidden', screen !== 'collection');
     $('screen-settings').classList.toggle('hidden', screen !== 'settings');
     $('screen-stats').classList.toggle('hidden', screen !== 'stats');
+    $('screen-mqtt').classList.toggle('hidden', screen !== 'mqtt');
     window.scrollTo(0, 0);
 }
 
@@ -228,6 +229,18 @@ export function openStats(push = true) {
     if (push) history.pushState({ stats: true }, '');
 }
 window.openStats = () => openStats();
+
+// MQTT remote control: topic and message texts (from Settings)
+export function openMqttTexts(push = true) {
+    updateMqttUI();
+    show('mqtt');
+    if (push) history.pushState({ mqtt: true }, '');
+}
+window.openMqttTexts = () => openMqttTexts();
+window.closeMqttTexts = () => {
+    if (history.state && history.state.mqtt) history.back();
+    else openSettings();
+};
 window.closeStats = () => {
     if (history.state && history.state.stats) history.back();
     else openSettings();
@@ -299,6 +312,7 @@ export function initScreens() {
             return;
         }
         if (e.state && e.state.stats) openStats(false);
+        else if (e.state && e.state.mqtt) openMqttTexts(false);
         else if (e.state && e.state.settings) openSettings(false);
         else if (id) openCollection(id, false); else showHome();
     });

@@ -117,6 +117,9 @@ export const KEYS = {
     testReps: 'nova3_test_reps',
     remoteKey: 'nova3_remote_key',
     mqtt: 'nova3_mqtt',
+    mqttSession: 'nova3_mqtt_session',
+    mqttQueue: 'nova3_mqtt_reports',
+    mqttLast: 'nova3_mqtt_last',
     history: 'nova3_history',
     lastPlayed: 'nova3_last_played',
     migrated: 'nova3_migrated'

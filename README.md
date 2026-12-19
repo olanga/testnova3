@@ -118,25 +118,38 @@ Open the Settings with the gear icon on the home screen.
   * **Countdown:** start delay before a drill, 0-5 seconds (0 = start immediately).
   * **Session goal:** training goal in minutes with signal tone, empty or 0 = off (max 999).
   * **Remote key (experimental, off by default):** pause, resume and stop with a Bluetooth remote, for example a cheap selfie remote. Tested on Android only. Pair the remote in the phone's Bluetooth settings, then use the free app **Key Mapper** to turn the remote's button into the **F9** key (set it up for that remote only, so the phone's own buttons keep working). A small media remote works without Key Mapper: its **Play/Pause** button (MediaPlayPause, keyCode 179) is accepted too. **One press** pauses or resumes, and skips the countdown; **two quick presses** stop. Works in drills, Test drill and Test ball. The page has to stay open and in front. When no drill is running, nothing happens.
-  * **MQTT remote (experimental, off by default):** pause, resume and stop by messages from a MQTT broker, for example sent by a Home Assistant automation when you press a Zigbee button. See **MQTT remote** below.
+  * **MQTT (experimental, off by default):** remote control (pause, resume and stop by messages, for example from a Home Assistant button) and a session report (balls and training time after each session) through a MQTT broker. See **MQTT** below.
   * **Test ball with reps (off by default):** off, Test ball in the drill editor plays 1 ball; on, it plays as many balls as the ball's Reps, with a ball counter and a big STOP.
   * **Debug log:** shows the Bluetooth log at the bottom of the page, useful for bug reports.
   * **Statistics:** your training time per week and month (see below).
   * **Reset statistics / Factory reset:** both ask for confirmation. Reset statistics sets balls, drills and training time to zero and deletes the training history. Factory reset deletes all your own collections and drills, resets the Nova collections and the statistics.
   * **About:** version, safety notice and link to GitHub.
 
-#### MQTT remote
+#### MQTT
 
-<img src="./images/mqtt-settings.png" width="250">
+<img src="./images/mqtt-settings.png" width="250"> <img src="./images/mqtt-texts.png" width="250">
 
-Switch on **MQTT remote** in the Settings, then fill in:
+Switch on **MQTT** in the Settings. Then:
+
+**MQTT broker** (used by both features below)
 
   * **Broker address:** the broker's secure WebSocket address, starting with `wss://`. The page is https, so the browser blocks plain `ws://`, also on your home network. Your broker needs a certificate the phone trusts (for example Let's Encrypt). For a first test, the public broker `wss://test.mosquitto.org:8081` works without a login.
   * **Username, Password:** only if your broker needs a login. They are kept in this browser only.
-  * **Topic:** Nova listens to this topic. On a public test broker, pick a topic nobody else uses, like `nova/yourname`.
-  * **Message text for each action:** Nova acts when a message's text equals one of these (case and spaces are ignored). Defaults: `pause`, `resume`, `stop`, and `toggle` (pause, or resume if paused; also skips the countdown). Leave one empty to switch it off. JSON with an `action` field, as Zigbee2MQTT sends it (`{"action":"single"}`), works too: then type `single`, `double` and so on as the texts.
+  * The dot at the top shows the connection: green = connected, red = not connected (the line below says why; Nova tries again every 5 seconds). The page has to stay open and in front.
 
-The dot at the top shows the connection: green = connected, red = not connected (the line below says why; Nova tries again every 5 seconds). Messages that the broker kept from earlier (retained) are ignored, so nothing happens by itself when you connect. The page has to stay open and in front.
+**Remote control** (on by default once MQTT is on)
+
+  * **Topic and message texts (MQTT):** the topic Nova listens to (default `nova/remote`; on a public test broker pick one nobody else uses, like `nova/yourname`), and the message text for each action. Defaults: `pause`, `resume`, `stop`, and `toggle` (pause, or resume if paused; also skips the countdown). Case and spaces are ignored; leave a text empty to switch that action off. JSON with an `action` field, as Zigbee2MQTT sends it (`{"action":"single"}`), works too: then type `single`, `double` and so on as the texts.
+  * Messages that the broker kept from earlier (retained) are ignored, so nothing happens by itself when you connect.
+
+**Session report** (off by default)
+
+  * **Send session report (MQTT):** when you press Disconnect, or the robot drops the connection, Nova sends a report to the **Topic** (default `nova/session`):
+    `{"balls": 245, "training_s": 1680, "start": "2026-12-19T17:32:00+01:00"}`
+    `balls` = balls thrown in this session, `training_s` = seconds the robot was playing drills (as in Statistics), `start` = when you connected the robot.
+  * No report when no ball was played. If the page is closed during a session, the report is sent the next time you open Nova.
+  * If the broker can't be reached, Nova keeps the reports (up to the 10 latest) and sends them, oldest first, with the next connection. The line under the switch shows the last report sent, or how many are waiting.
+  * **Send test** sends `{"balls": 0, "training_s": 0, "start": "…", "test": true}`, to check your Home Assistant side without training.
 
 Example Home Assistant automation for a button (single press = toggle, double press = stop):
 
@@ -151,6 +164,21 @@ actions:
       topic: nova/remote
       payload: >-
         {{ 'stop' if trigger.to_state.attributes.event_type == 'multi_press_2' else 'toggle' }}
+```
+
+Example Home Assistant sensor for the last session (in `configuration.yaml`):
+
+```yaml
+mqtt:
+  sensor:
+    - name: "Nova last session balls"
+      state_topic: nova/session
+      value_template: "{{ value_json.balls }}"
+      unit_of_measurement: balls
+    - name: "Nova last session training"
+      state_topic: nova/session
+      value_template: "{{ (value_json.training_s / 60) | round(0) }}"
+      unit_of_measurement: min
 ```
 
 ### 8. Statistics

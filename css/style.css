@@ -1404,3 +1404,11 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .mqtt-pay label span { display: block; font-size: 0.75rem; font-weight: 400; color: var(--text-light); margin-top: 2px; line-height: 1.35; }
 .mqtt-pay input { width: 128px; height: 38px; flex-shrink: 0; }
 .mqtt-note { margin: 8px 6px 0; font-size: 0.75rem; color: var(--text-light); line-height: 1.4; }
+
+/* --- MQTT session report --- */
+.report-icon { width: 12px; height: 12px; flex-shrink: 0; border-radius: 50%; background: var(--border); }
+.report-icon.sent { background: #00b894; }
+.report-icon.waiting { background: #fdcb6e; }
+.mqtt-note code { font-size: 0.72rem; overflow-wrap: anywhere; }
+#screen-mqtt .set-grp { margin-top: 12px; }
+#screen-mqtt .set-sec + .set-grp { margin-top: 0; }
