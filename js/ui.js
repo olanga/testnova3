@@ -19,7 +19,7 @@ import {
     levelFor
 } from './state.js';
 import { currentActiveSeconds } from './runner.js';
-import { startDrag, endDrag, dragOverItem } from './reorder.js';
+import { handleDrag } from './reorder.js';
 import { KEYS } from './constants.js';
 import { bleState } from './bluetooth.js';
 import { showToast, formatDuration, askText, playGoalChime, activeBalls } from './utils.js'; 
@@ -125,29 +125,7 @@ function createButton(container, key, label, allowSort, category) {
         grip.innerHTML = '≡'; 
         grip.title = "Drag to reorder";
         
-        btn.draggable = false; 
-
-        const enableDrag = () => { btn.draggable = true; };
-        const disableDrag = () => { btn.draggable = false; };
-
-        grip.addEventListener('mousedown', enableDrag);
-        grip.addEventListener('touchstart', enableDrag, {passive: true});
-        grip.addEventListener('mouseup', disableDrag);
-        grip.addEventListener('mouseleave', disableDrag);
-        grip.addEventListener('touchend', disableDrag);
-
-        btn.addEventListener('dragstart', (e) => startDrag(e, btn, key));
-
-        btn.addEventListener('dragend', () => {
-            endDrag(btn);
-            btn.draggable = false; 
-            handleReorder(container, category);
-        });
-        
-        btn.addEventListener('dragover', (e) => {
-            e.preventDefault(); 
-            dragOverItem(e, container, container.querySelector('.dragging'), btn);
-        });
+        handleDrag(grip, btn, container, '.btn-drill', () => handleReorder(container, category));
 
         grip.onclick = (e) => e.stopPropagation();
         btn.appendChild(grip);
