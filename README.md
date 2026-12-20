@@ -37,7 +37,7 @@ This tool can be used as a replacement for the original app, removing the requir
 
 ### 1. Home: connect and pick a collection
 
-Press **Connect to Nova S Pro** and choose the robot in the Bluetooth list. **Last played drills** (see below) and the three Nova collections **Basic**, **Combined** and **Complex** are always there, followed by **Imported drills** and your own collections (up to 50). The number on each row is the drill count. Tap a collection to open it, drag the handle on the right to reorder, and use **New collection** to add one. The totals at the bottom (balls, drills, training time) are kept across sessions.
+Press **Connect to Nova S Pro** and choose the robot in the Bluetooth list. **Last played drills** (see below) and the three Nova collections **Basic**, **Combined** and **Complex** are always there, followed by **Imported drills** and your own collections (up to 50). The number on each row is the drill count. Tap a collection to open it, drag the handle on the right to reorder (Last played drills always stays on top), and use **New collection** to add one. The totals at the bottom (balls, drills, training time) are kept across sessions.
 
 | Disconnected | Connected |
 | :---: | :---: |
@@ -80,7 +80,7 @@ Tap a drill to start it. Every collection remembers its own settings:
 
 <img src="./images/collection-recent.png" width="250">
 
-A built-in collection with the drills you played last, **newest on top** (20 by default, 5 to 50 in the Settings). It is shown on top of the home screen the first time; you can move it like any other collection, but not rename or delete it.
+A built-in collection with the drills you played last, **newest on top** (20 by default, 5 to 50 in the Settings). It always stays on top of the home screen and cannot be moved, renamed or deleted. If you don't need it, set **Last played drills** to **Off** in the Settings: the collection is hidden and nothing is recorded (switch it on again and the old list is back).
 
   * A drill counts as played once the robot has thrown its first ball. Test drill and Test ball in the editor do not count. Playing a drill again moves it back to the top.
   * The second line shows the collection the drill comes from and when you played it. Nova drills show their **level** (L1-L3) and are played at that level; the same Nova drill at two levels has two entries.
@@ -129,7 +129,7 @@ Open the Settings with the gear icon on the home screen.
   * **Theme:** Standard, Ocean, Forest, Dark.
   * **Countdown:** start delay before a drill, 0-5 seconds (0 = start immediately).
   * **Session goal:** training goal in minutes with signal tone, empty or 0 = off (max 999).
-  * **Last played drills:** how many drills the Last played drills collection keeps, 5 to 50 (default 20).
+  * **Last played drills:** how many drills the Last played drills collection keeps, 5 to 50 (default 20), or **Off** to hide it.
   * **Remote key (experimental, off by default):** pause, resume and stop with a Bluetooth remote, for example a cheap selfie remote. Tested on Android only. Pair the remote in the phone's Bluetooth settings, then use the free app **Key Mapper** to turn the remote's button into the **F9** key (set it up for that remote only, so the phone's own buttons keep working). A small media remote works without Key Mapper: its **Play/Pause** button (MediaPlayPause, keyCode 179) is accepted too. **One press** pauses or resumes, and skips the countdown; **two quick presses** stop. Works in drills, Test drill and Test ball. The page has to stay open and in front. When no drill is running, nothing happens.
   * **MQTT (experimental, off by default):** remote control (pause, resume and stop by messages, for example from a Home Assistant button) and a session report (balls and training time after each session) through a MQTT broker. See **MQTT** below.
   * **Test ball with reps (off by default):** off, Test ball in the drill editor plays 1 ball; on, it plays as many balls as the ball's Reps, with a ball counter and a big STOP.

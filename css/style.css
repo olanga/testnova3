@@ -1430,3 +1430,6 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .recent-empty svg { color: var(--primary); margin-bottom: 4px; }
 .recent-empty b { font-size: 0.95rem; color: var(--text); }
 .recent-empty span { font-size: 0.8rem; line-height: 1.45; }
+
+/* Last played drills is pinned on top: an invisible space where the handle would be */
+.pinned-space { visibility: hidden; pointer-events: none; }

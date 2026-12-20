@@ -103,8 +103,13 @@ export function initData() {
     normalizeDrills();
 
     collections = loadCollections();
-    // "Last played drills" is built in: added on top once (existing users), can be moved but not deleted
-    if (!collections.some(c => c.type === 'recent')) { collections.unshift(makeRecentCollection()); saveCollectionsRaw(); }
+    // "Last played drills" is built in and always first (it cannot be moved or deleted)
+    const ri = collections.findIndex(c => c.type === 'recent');
+    if (ri !== 0) {
+        const recent = ri > 0 ? collections.splice(ri, 1)[0] : makeRecentCollection();
+        collections.unshift(recent);
+        saveCollectionsRaw();
+    }
 
     // Compatibility views for the current (v2-style) UI
     drillOrder = JSON.parse(JSON.stringify(CATEGORIES));
@@ -148,10 +153,13 @@ export function collectionDrills(id) {
 
 // --- Last played drills ---
 export const RECENT_MIN = 5, RECENT_MAX = 50, RECENT_DEFAULT = 20;
+// 0 = switched off: the collection is hidden and nothing is recorded (its list is kept)
 export function getRecentMax() {
     const n = parseInt(localStorage.getItem(KEYS.recentMax), 10);
+    if (n === 0) return 0;
     return Number.isFinite(n) ? Math.min(RECENT_MAX, Math.max(RECENT_MIN, n)) : RECENT_DEFAULT;
 }
+export function recentIsOn() { return getRecentMax() > 0; }
 function recentCol() { return collections.find(c => c.type === 'recent'); }
 const isNovaKey = (key) => !key.startsWith('cust_');
 
@@ -171,7 +179,7 @@ export function recentDrills() {
 // A drill was played (first ball thrown): put it on top. A Nova drill counts once per level.
 export function recordPlayed(key, level, fromId) {
     const col = recentCol();
-    if (!col || !currentDrills[key]) return;
+    if (!col || !currentDrills[key] || !recentIsOn()) return;
     const lvl = isNovaKey(key) ? level : 1;
     const old = col.drills.find(e => e.key === key && e.level === lvl);
     // Started from Last played drills itself: keep the collection it really comes from
@@ -183,10 +191,10 @@ export function recordPlayed(key, level, fromId) {
 }
 
 export function setRecentMax(n) {
-    n = Math.min(RECENT_MAX, Math.max(RECENT_MIN, n));
+    n = n < RECENT_MIN ? 0 : Math.min(RECENT_MAX, n);
     localStorage.setItem(KEYS.recentMax, n);
     const col = recentCol();
-    if (col && col.drills.length > n) { col.drills = col.drills.slice(0, n); saveCollectionsRaw(); }
+    if (n > 0 && col && col.drills.length > n) { col.drills = col.drills.slice(0, n); saveCollectionsRaw(); }
     return n;
 }
 
@@ -241,10 +249,13 @@ export function validateCollectionName(name, exceptId = null) {
 
 // New order of the collections (list of ids, e.g. after dragging a row on the home screen)
 export function reorderCollections(ids) {
-    if (ids.length !== collections.length) return false;
+    // Last played drills stays first, whether it is in the list (shown) or not (switched off)
+    const recent = collections.filter(c => c.type === 'recent');
+    ids = ids.filter(id => !recent.some(r => r.id === id));
+    if (ids.length !== collections.length - recent.length) return false;
     const byId = new Map(collections.map(c => [c.id, c]));
     if (!ids.every(id => byId.has(id))) return false;
-    collections.splice(0, collections.length, ...ids.map(id => byId.get(id)));
+    collections.splice(0, collections.length, ...recent, ...ids.map(id => byId.get(id)));
     saveCollections();
     return true;
 }

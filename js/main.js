@@ -164,8 +164,8 @@ window.toggleTestReps = () => {
 // Countdown before a drill starts: - / + buttons on the Settings screen (0 - 5 s)
 // Last played drills: how many are kept, and clearing the list
 window.stepRecentMax = (delta) => {
-    const v = Math.round((getRecentMax() + delta * 5) / 5) * 5;   // 5, 10 … 50
-    document.getElementById('recent-max-value').textContent = setRecentMax(v);
+    const v = Math.max(0, Math.round((getRecentMax() + delta * 5) / 5) * 5);   // Off, 5, 10 … 50
+    document.getElementById('recent-max-value').textContent = setRecentMax(v) || 'Off';
     renderAll();
 };
 window.clearRecent = () => document.getElementById('clear-recent-modal').classList.add('open');

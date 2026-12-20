@@ -6,7 +6,7 @@ import {
     renameCollection, deleteCollection, reorderCollections, validateCollectionName, COLLECTION_NAME_MAX
 } from './state.js';
 import { MAX_COLLECTIONS, KEYS } from './constants.js';
-import { countdownSeconds, getRecentMax } from './state.js';
+import { countdownSeconds, getRecentMax, recentIsOn } from './state.js';
 import { renderDrillButtons, updateDrillButtonStates, markActiveTheme } from './ui.js';
 import { isRunActive } from './runner.js';
 import { showToast, askText } from './utils.js';
@@ -25,8 +25,10 @@ export function renderHome() {
     list.innerHTML = '';
 
     collections.forEach(col => {
+        const pinned = col.type === 'recent';
+        if (pinned && !recentIsOn()) return;   // switched off in the Settings
         const row = document.createElement('button');
-        row.className = 'collection-row' + (col.type === 'nova' ? ' nova' : '');
+        row.className = 'collection-row' + (col.type === 'nova' ? ' nova' : '') + (pinned ? ' pinned' : '');
         row.onclick = () => openCollection(col.id);
 
         const icon = document.createElement('div');
@@ -56,15 +58,24 @@ export function renderHome() {
         count.title = n === 1 ? '1 drill' : `${n} drills`;
         row.appendChild(count);
 
+        row.dataset.id = col.id;
+        if (pinned) {                                    // always on top: no handle, an empty space keeps the counts lined up
+            const space = document.createElement('div');
+            space.className = 'drill-grab-handle collection-grip pinned-space';
+            space.setAttribute('aria-hidden', 'true');
+            row.appendChild(space);
+            list.appendChild(row);
+            return;
+        }
+
         // Drag handle (same behaviour as for drills): only the handle starts a drag
         const grip = document.createElement('div');
         grip.className = 'drill-grab-handle collection-grip';
         grip.innerHTML = '≡';
         grip.title = 'Drag to reorder';
         grip.onclick = (e) => e.stopPropagation();
-        handleDrag(grip, row, list, '.collection-row',
-            () => reorderCollections([...list.querySelectorAll('.collection-row')].map(r => r.dataset.id)));
-        row.dataset.id = col.id;
+        handleDrag(grip, row, list, '.collection-row:not(.pinned)',
+            () => reorderCollections([...list.querySelectorAll('.collection-row:not(.pinned)')].map(r => r.dataset.id)));
         if (col.type === 'user') makeSwipeable(row, () => askDeleteCollection(col.id));
         row.appendChild(grip);
 
@@ -189,7 +200,7 @@ window.performDeleteCollection = () => {
 export function openSettings(push = true) {
     $('settings-version').textContent = document.querySelector('#screen-home .app-version').textContent;
     $('countdown-value').textContent = countdownSeconds;
-    $('recent-max-value').textContent = getRecentMax();
+    $('recent-max-value').textContent = getRecentMax() || 'Off';
     $('switch-debug').classList.toggle('on', $('log').style.display === 'block');
     updateRemoteUI();
     updateMqttUI();
