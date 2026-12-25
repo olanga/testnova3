@@ -294,13 +294,16 @@ const B = [
     what: 'Three balls (left, middle, right), 6 repetitions, byte 6 = 01. The ball reports say which position was played.',
     watch: 'does the order change, and does it change every repetition? The summary lists the positions per repetition.',
     actions: { run: () => { if (!startTest(B[1])) return; send(drill([ball({ drop: -6 }), ball({ drop: 0 }), ball({ drop: 6 })], { mode: 1, count: 6, b6: 1 }), 'random x6'); endOnFinish(40000); } } },
-  { id: 'B3', title: 'Byte 5: mirror (left-handed?)',
-    what: 'One ball far to the left (drop -7), 3 repetitions. Run "normal" first, then "mirror" (byte 5 = 01).',
-    watch: 'with mirror, does the ball go to the right instead? Write down where each run landed.',
-    buttons: [{ k: 'n', label: 'Normal (byte 5 = 00)' }, { k: 'm', label: 'Mirror (byte 5 = 01)' }],
-    actions: {
-      n: () => { if (!startTest(B[2])) return; current.id = 'B3-normal'; send(drill([ball({ drop: -7 })], { count: 3, b5: 0 }), 'byte5=00'); endOnFinish(15000); },
-      m: () => { if (!startTest(B[2])) return; current.id = 'B3-mirror'; send(drill([ball({ drop: -7 })], { count: 3, b5: 1 }), 'byte5=01'); endOnFinish(15000); } } },
+  { id: 'B3', title: 'Byte 6: mirror flag (left-handed?)',
+    what: 'One ball far to the left (drop -8), 3 repetitions. Byte 5 is not the mirror flag (it is the high byte of the count). Byte 6 is tested only with 00 (in order) and 01 (random), so other bits might be flags. Run "00" first as the reference, then the others one by one.',
+    watch: 'does the ball land on the RIGHT side with one of the values? Does the robot refuse one (ERROR) or play it normally? Write down where each run landed.',
+    buttons: [{ k: 'x00', label: 'Byte 6 = 00 (reference)' }, { k: 'x02', label: 'Byte 6 = 02' }, { k: 'x04', label: 'Byte 6 = 04' },
+              { k: 'x08', label: 'Byte 6 = 08' }, { k: 'x10', label: 'Byte 6 = 10' }, { k: 'x80', label: 'Byte 6 = 80' }],
+    actions: Object.fromEntries([0x00, 0x02, 0x04, 0x08, 0x10, 0x80].map(v => {
+      const h = v.toString(16).padStart(2, '0');
+      return ['x' + h, () => { if (!startTest(B[2])) return; current.id = 'B3-byte6-' + h;
+        send(drill([ball({ drop: -8 })], { count: 3, b6: v }), 'byte6=' + h); endOnFinish(15000); }];
+    })) },
   { id: 'B4', title: 'Byte 2: level or length?',
     what: 'One ball, 3 repetitions, byte 2 forced to the value below. Your wiki says "level", smee says it is the high byte of the length (normally 00). If it is the length, the robot may wait for more data or answer ERROR.',
     watch: 'faster balls (level?) or no balls / ERROR (length)? If the robot stops answering, press STOP and reconnect.',
