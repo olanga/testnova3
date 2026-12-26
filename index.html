@@ -55,7 +55,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.5.1</div>
+        <div class="app-version">v.3.5.2</div>
     </div>
 
     </div><!-- /screen-home -->
@@ -528,13 +528,12 @@
         </div>
         <div class="modal-body" style="display:flex; flex-direction:column; align-items:center; text-align:center; gap:15px; padding:20px 0;">
             <h3 style="margin:0; color:var(--text);">Nova Drill Control 3</h3>
-            <p style="margin:0; padding:0 18px; font-size:0.8rem; line-height:1.45; color:var(--text-light);">
-                Unofficial community project, not affiliated with or endorsed by the manufacturer of the Nova S Pro.
-            </p>
-            <p style="margin:0; padding:0 18px; font-size:0.8rem; line-height:1.45; color:var(--text-light);">
-                <b>Safety:</b> use at your own risk. Always check the robot's position and settings before you start a drill.
-                The developer accepts no responsibility for damage or injury of any kind.
-            </p>
+            <div class="about-text">
+                <p><b>Unofficial</b><br>Private, non-commercial community project, not affiliated with or endorsed by the manufacturer of the Nova S Pro. Product names belong to their owners.</p>
+                <p><b>Safety</b><br>The robot throws balls at high speed and has moving parts. Check its position and the drill settings before you start, and keep people out of the ball path. Do not rely on the remote key or MQTT to stop the robot in an emergency.</p>
+                <p><b>No warranty</b><br>The app is provided as is. Use it at your own risk. The developer accepts no responsibility for damage or injury of any kind.</p>
+                <p><b>Privacy</b><br>Drills, statistics and settings stay in this browser. No ads, no tracking. Data leaves your device only when you share or import a drill by code, or switch on MQTT.</p>
+            </div>
             <a href="https://github.com/olanga/nova" target="_blank" 
                style="color:var(--primary); font-weight:700; text-decoration:none; padding:10px 20px; border:2px solid var(--primary); border-radius:12px; transition:0.2s;">
                View on GitHub

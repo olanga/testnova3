@@ -137,7 +137,7 @@ Open the Settings with the gear icon on the home screen.
   * **Statistics:** your training time per week and month (see below).
   * **Clear last played drills:** empties the Last played drills collection (asks first). Your drills stay.
   * **Reset statistics / Factory reset:** both ask for confirmation. Reset statistics sets balls, drills and training time to zero and deletes the training history. Factory reset deletes all your own collections and drills, resets the Nova collections and the statistics.
-  * **About:** version, safety notice and link to GitHub.
+  * **About:** disclaimer, safety and privacy notes, and link to GitHub.
 
 #### MQTT
 
@@ -213,15 +213,20 @@ Footwork;2;Falkenberg;6.5;5;top;40;-7;60;1;1;0;1
 | **Balls per drill** | active balls in one drill (robot limit) | 1 - 9 | 1 |
 | **Scatter** | random drop point variation | see editor | - |
 
-## Disclaimer
+## Disclaimer, safety and privacy
 
-Unofficial community project, not affiliated with or endorsed by the manufacturer of the Nova S Pro. **Use at your own risk.** Always check the robot's position and settings before you start a drill. The developer accepts no responsibility for damage or injury of any kind.
+  * **Unofficial:** private, non-commercial community project, not affiliated with or endorsed by the manufacturer of the Nova S Pro. Product names and trademarks belong to their owners.
+  * **Safety:** the robot throws balls at high speed and has moving parts. Always check its position and the drill settings before you start, and keep people out of the ball path. Do not rely on the remote key or MQTT to stop the robot in an emergency.
+  * **No warranty:** the app is provided as is. **Use it at your own risk.** The developer accepts no responsibility for damage or injury of any kind.
+  * **Privacy:** drills, statistics and settings are stored only in your browser. The app has no ads and no tracking. Sharing or importing a drill by code contacts the sharing server (`nova.varandal.de`). If you switch on MQTT, messages go through the broker you enter.
 
 ## Credits & Support
 
-Additional informations: [Wiki](https://github.com/olanga/nova/wiki/General-information)
+Additional information: [Wiki](https://github.com/olanga/nova/wiki/General-information)
 
 Spinsight measurements: [Wiki](https://github.com/olanga/nova/wiki/Spinsight-measurements-with-Nova-S-Pro)
+
+Nova Remote, Bluetooth protocol of the handheld remote: [Wiki](https://github.com/olanga/nova/wiki/Nova-Remote)
 
 Based on findings by [smee](https://github.com/smee/nova-s-custom-drills) and plunder.
 

@@ -692,7 +692,8 @@ function formatTime(s) {
     return `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`;
 }
 
-// Header: 0x81, length, mode (01 = repetitions, 03 = endless), repetitions, mirror 0, order 0
+// Header: 0x81, length (2 bytes), mode (01 = repetitions, 03 = endless), repetitions (2 bytes, low byte first), order 0
+// The robot has no mirror flag: a drill is mirrored by changing the sign of every drop point
 function buildPacket(balls, mode = 0x01, count = 1) {
     const b = new ArrayBuffer(7 + balls.length*24);
     const v = new DataView(b);

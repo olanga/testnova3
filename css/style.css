@@ -1433,3 +1433,8 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 
 /* Last played drills is pinned on top: an invisible space where the handle would be */
 .pinned-space { visibility: hidden; pointer-events: none; }
+
+/* --- ABOUT: disclaimer, safety, privacy --- */
+.about-text { display: flex; flex-direction: column; gap: 12px; text-align: left; padding: 0 6px; }
+.about-text p { margin: 0; font-size: 0.8rem; line-height: 1.45; color: var(--text-light); }
+.about-text b { color: var(--text); }
