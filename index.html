@@ -55,7 +55,7 @@
 
     <div class="footer-row">
         <div id="stats-display">Balls: 0 | Drills: 0</div>
-        <div class="app-version">v.3.5.2</div>
+        <div class="app-version">v.3.6.0</div>
     </div>
 
     </div><!-- /screen-home -->
@@ -157,6 +157,7 @@
                 </div>
             </div>
             <div class="set-item" onclick="window.toggleRemote()"><div>Remote key (experimental)<div class="set-sub">Bluetooth remote sending F9 (Android, with Key Mapper) or a media remote's Play/Pause: pause, resume, stop</div></div><span class="switch" id="switch-remote"></span></div>
+            <div class="set-item set-child hidden" id="row-remote-start" onclick="window.toggleRemoteStart()"><div>Start last drill with one click<div class="set-sub">When no drill is running, one click starts the last played drill with the same settings, after your countdown. Keeps the screen on for 10 minutes after a drill.</div></div><span class="switch" id="switch-remote-start"></span></div>
             <div class="set-item" onclick="window.toggleMqtt()"><div>MQTT (experimental)<div class="set-sub">Remote control and session report through a MQTT broker, for example for Home Assistant</div></div><span class="switch" id="switch-mqtt"></span></div>
             <div class="set-item" onclick="window.toggleTestReps()"><div>Test ball with reps<div class="set-sub">Off: Test ball plays 1 ball. On: as many balls as the ball's Reps.</div></div><span class="switch" id="switch-testreps"></span></div>
             <div class="set-item" onclick="window.toggleDebugLog()">Debug log <span class="switch" id="switch-debug"></span></div>
@@ -291,6 +292,7 @@
 <div id="run-overlay" class="modal-overlay">
     <div class="modal" style="background: var(--surface); width: 90%; max-width:450px; padding: 30px 20px;">
         <div id="run-ui">
+            <div id="run-info" class="run-info hidden"><div id="run-name" class="run-name"></div><div id="run-sub" class="run-sub"></div></div>
             <div class="countdown-circle">
                 <svg viewBox="0 0 200 200">
                     <circle class="track" cx="100" cy="100" r="90"></circle>

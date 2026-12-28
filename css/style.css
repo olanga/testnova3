@@ -1438,3 +1438,11 @@ input, textarea, [contenteditable="true"], .share-code, .log-box {
 .about-text { display: flex; flex-direction: column; gap: 12px; text-align: left; padding: 0 6px; }
 .about-text p { margin: 0; font-size: 0.8rem; line-height: 1.45; color: var(--text-light); }
 .about-text b { color: var(--text); }
+
+/* --- REMOTE KEY: start last drill with one click --- */
+.set-item.set-child { padding-left: 32px; background: var(--primary-dim); }
+.set-item.set-child.hidden { display: none; }
+.run-info { text-align: center; margin-bottom: 20px; max-width: 100%; }
+.run-info.hidden { display: none; }
+.run-name { font-size: 1.2rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.run-sub { font-size: 0.8rem; color: var(--text-light); margin-top: 4px; }

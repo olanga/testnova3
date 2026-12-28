@@ -1,6 +1,6 @@
 import { KEYS, MAX_BALLS } from './constants.js';
-import { currentDrills, selectedLevel, levelFor, runMode, appStats, setLastPlayed, countdownSeconds,
-         currentCollectionId, getCollectionSettings, recordPlayed } from './state.js';
+import { currentDrills, levelFor, runMode, appStats, setLastPlayed, countdownSeconds,
+         currentCollectionId, getCollectionSettings, recordPlayed, saveLastRun } from './state.js';
 import { sendPacket, packBall, bleState } from './bluetooth.js';
 import { log, showToast, clamp, toggleBodyScroll } from './utils.js';
 import { updateStatsUI, updateLastPlayedHighlight } from './ui.js';
@@ -75,9 +75,34 @@ export async function releaseWakeLock() {
     }
 }
 
+// Remote key with "Start last drill with one click": the remote only works while the page is visible,
+// so the screen stays on for some minutes after a drill
+const STANDBY_MS = 10 * 60 * 1000;
+let standbyOn = false;
+let standbyTimer = null;
+
+export function setStandby(on) {
+    standbyOn = on;
+    if (!on) endStandby();
+}
+
+export function endStandby() {
+    if (!standbyTimer) return;
+    clearTimeout(standbyTimer); standbyTimer = null;
+    if (!isRunActive()) releaseWakeLock();
+}
+
+// After a run: keep the screen on for a while, or let it go
+function wakeLockAfterRun() {
+    clearTimeout(standbyTimer); standbyTimer = null;
+    if (!standbyOn || !bleState.isConnected) { releaseWakeLock(); return; }
+    standbyTimer = setTimeout(endStandby, STANDBY_MS);
+    requestWakeLock();
+}
+
 // The browser drops the lock when the tab is hidden; take it again when visible
 export function handleVisibilityChange() {
-    if (document.visibilityState === 'visible' && isRunning) {
+    if (document.visibilityState === 'visible' && (isRunning || standbyTimer)) {
         requestWakeLock();
     }
     // The page may be closed or reloaded while it is hidden: save the training time so far
@@ -123,9 +148,13 @@ function stopActiveClock() {
     updateStatsUI();
 }
 
-// Count / Time / Pause of the open collection (already checked and saved, see commitRunInputs)
-function runSettings() {
-    return getCollectionSettings(currentCollectionId);
+// Settings of the current run { mode, reps, time, pause }, taken when it starts: from the open collection
+// (already checked and saved, see commitRunInputs), or from the last run when the remote starts it again
+let runCfg = { mode: 'reps', reps: 1, time: 0, pause: 0 };
+function runSettings() { return runCfg; }
+function openCollectionSettings() {
+    const { reps, time, pause } = getCollectionSettings(currentCollectionId);
+    return { mode: runMode, reps, time, pause };
 }
 
 // UI Elements (Cached for performance)
@@ -138,8 +167,11 @@ const ui = {
     btnPause: document.getElementById('btn-pause')
 };
 
-export function startDrillSequence(drillName) {
-    const rawParams = currentDrills[drillName] ? currentDrills[drillName][levelFor(drillName)] : null;
+// again: the last run from getLastRun() when the remote starts it (its own level and settings,
+// whatever collection or level is open on the screen)
+export function startDrillSequence(drillName, again = null) {
+    const level = again ? again.level : levelFor(drillName);
+    const rawParams = currentDrills[drillName] ? currentDrills[drillName][level] : null;
     if(!rawParams) {
          log("Drill data not found: " + drillName);
          return;
@@ -166,10 +198,13 @@ export function startDrillSequence(drillName) {
     // Random order only makes sense with 2 or more balls (also for drills saved before this rule)
     activeDrillRandom = !!currentDrills[drillName].random && executableSteps.length > 1;
     isTestMode = false;
+    runCfg = again ? { mode: again.mode, reps: again.reps, time: again.time, pause: again.pause } : openCollectionSettings();
+    showRunName(again);
+    clearTimeout(standbyTimer); standbyTimer = null;
     
     // --- NEW: SAVE LAST PLAYED STATE ---
     setLastPlayed(drillName);
-    pendingRecent = { key: drillName, level: levelFor(drillName), from: currentCollectionId };
+    pendingRecent = { key: drillName, level, from: again ? again.from : currentCollectionId };
     updateLastPlayedHighlight();
 
     // --- LOCK SCROLL ON START ---
@@ -210,6 +245,17 @@ export function startDrillSequence(drillName) {
             startTimeout = setTimeout(beginDrillExecution, 800);
         }
     }, 1000);
+}
+
+// Started by the remote: show what is starting (nobody tapped the drill on the screen)
+function showRunName(again) {
+    const box = document.getElementById('run-info');
+    if (!box) return;
+    box.classList.toggle('hidden', !again);
+    if (!again) return;
+    document.getElementById('run-name').textContent = again.name;
+    const amount = again.mode === 'time' ? `Time ${again.time} s` : `Count ${again.reps}`;
+    document.getElementById('run-sub').textContent = `Started by remote · ${amount} · Pause ${again.pause} s`;
 }
 
 function tooManyBalls(n) {
@@ -291,7 +337,7 @@ export function beginDrillExecution() {
     ui.progress.style.transition = 'none';
     ui.progress.style.strokeDashoffset = '0';
 
-    if (runMode === 'time') {
+    if (runCfg.mode === 'time') {
         remainingTime = runSettings().time;
         ui.display.textContent = formatTime(remainingTime);
         
@@ -340,7 +386,7 @@ function showRepsLeft(done) {
 // One packet for all remaining repetitions (max 255 per packet) or endless in time mode
 async function sendNative() {
     let mode = 0x03, count = 0;
-    if (runMode === 'reps') {
+    if (runCfg.mode === 'reps') {
         const left = targetCount - nativeDone;
         if (left <= 0) { stopRun(); return; }
         mode = 0x01;
@@ -368,6 +414,7 @@ export function handleBall({ combo, count }) {
     if (count > packetBalls) {
         if (countBalls && pendingRecent) {          // the drill really played: Last played drills
             recordPlayed(pendingRecent.key, pendingRecent.level, pendingRecent.from);
+            saveLastRun({ ...pendingRecent, ...runCfg });
             pendingRecent = null;
         }
         if (countBalls) {
@@ -377,14 +424,14 @@ export function handleBall({ combo, count }) {
         }
         packetBalls = count;
     }
-    if (isRunning && !isPaused && nativeRun && runMode === 'reps') {
+    if (isRunning && !isPaused && nativeRun && runCfg.mode === 'reps') {
         lastCombo = combo;
         showRepsLeft(nativeDone + combo);
     }
     // Last ball of a repetition: give the robot the balls of the next repetition
     if (isRunning && !isPaused && dynamicRun && count >= repEnd) {
         repIdx++;
-        if (runMode !== 'reps' || repIdx < packetCombos) {
+        if (runCfg.mode !== 'reps' || repIdx < packetCombos) {
             const next = makeBalls();
             repEnd += next.throws;
             sendPacket(buildChange(next)).catch(() => {});
@@ -428,7 +475,7 @@ async function runIteration() {
     if(!isRunning || isPaused) return;
     if (nativeRun) return sendNative();
 
-    if (!isTestMode && runMode === 'reps') {
+    if (!isTestMode && runCfg.mode === 'reps') {
         const remaining = targetCount - currentCount;
         ui.display.textContent = remaining;
         
@@ -517,7 +564,7 @@ export function handleDone() {
     }
 
     if (nativeRun) {
-        if (runMode === 'reps') {
+        if (runCfg.mode === 'reps') {
             nativeDone += packetCombos;
             showRepsLeft(nativeDone);
             if (nativeDone >= targetCount) { stopRun(); return; }
@@ -526,7 +573,7 @@ export function handleDone() {
         return;
     }
     
-    if (!isTestMode && runMode === 'reps' && currentCount >= targetCount) {
+    if (!isTestMode && runCfg.mode === 'reps' && currentCount >= targetCount) {
         stopRun();
         return;
     }
@@ -554,7 +601,7 @@ export function togglePause() {
         ui.btnPause.textContent = "PAUSE";
         ui.btnPause.classList.remove('pulse-anim');
         
-        if(runMode === 'time') {
+        if(runCfg.mode === 'time') {
              ui.progress.style.transition = `stroke-dashoffset ${remainingTime}s linear`;
              ui.progress.style.strokeDashoffset = '565';
         }
@@ -603,7 +650,7 @@ export function stopRun() {
     doneWhilePaused = false;
     testBall = null;
     clearTimeout(resumeWait); resumeWait = null;
-    releaseWakeLock();
+    wakeLockAfterRun();
     clearInterval(countdownTimer);
     clearInterval(runTimer);
     clearTimeout(pauseTimer);

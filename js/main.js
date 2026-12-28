@@ -57,7 +57,7 @@ import {
 } from './runner.js';
 
 import { downloadDrill } from './cloud.js';
-import { remoteIsOn, setRemoteOn, initRemote } from './remote.js';
+import { remoteIsOn, setRemoteOn, remoteStartIsOn, setRemoteStart, initRemote } from './remote.js';
 import { mqttIsOn, setMqttOn, setMqttField, mqttReconnect, initMqtt, setMqttRemote, setMqttReport, sendTestReport, mqttRemoteOn, mqttReportOn } from './mqtt.js';
 import { importCollectionsCsv, exportCollectionsCsv } from './csv.js';
 import { sanitizeSteps, cleanName } from './validate.js';
@@ -143,9 +143,9 @@ window.toggleDebugLog = () => {
     if (sw) sw.classList.toggle('on', !!box && box.style.display === 'block');
 };
 
-// Test ball with reps: off = Test ball plays 1 ball, on = as many as the ball's Reps
-// Remote key (Enter from a Bluetooth remote), experimental
+// Remote key (F9 or Play/Pause from a Bluetooth remote), experimental
 window.toggleRemote = () => setRemoteOn(!remoteIsOn());
+window.toggleRemoteStart = () => setRemoteStart(!remoteStartIsOn());
 
 // MQTT remote, experimental
 window.toggleMqtt = () => setMqttOn(!mqttIsOn());
@@ -155,6 +155,7 @@ window.toggleMqttRemote = () => setMqttRemote(!mqttRemoteOn());
 window.toggleMqttReport = () => setMqttReport(!mqttReportOn());
 window.sendTestReport = () => sendTestReport();
 
+// Test ball with reps: off = Test ball plays 1 ball, on = as many as the ball's Reps
 window.toggleTestReps = () => {
     let on = false;
     try { on = localStorage.getItem(KEYS.testReps) !== '1'; localStorage.setItem(KEYS.testReps, on ? '1' : '0'); } catch (e) { /* not saved */ }

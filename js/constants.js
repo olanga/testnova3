@@ -116,6 +116,8 @@ export const KEYS = {
     goal: 'nova3_goal',
     testReps: 'nova3_test_reps',
     remoteKey: 'nova3_remote_key',
+    remoteStart: 'nova3_remote_start',
+    lastRun: 'nova3_last_run',
     mqtt: 'nova3_mqtt',
     recentMax: 'nova3_recent_max',
     mqttSession: 'nova3_mqtt_session',

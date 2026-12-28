@@ -201,10 +201,41 @@ export function setRecentMax(n) {
 export function clearRecent() {
     const col = recentCol();
     if (col) { col.drills = []; saveCollectionsRaw(); }
+    localStorage.removeItem(KEYS.lastRun);
+}
+
+// --- Last run: the last drill that really played, with its settings (Remote key: start last drill with one click) ---
+// Kept separately, so it also works when Last played drills is switched off.
+export function saveLastRun(run) {
+    try { localStorage.setItem(KEYS.lastRun, JSON.stringify(run)); } catch (e) { /* not saved */ }
+}
+
+function getLastRunRaw() {
+    try { return JSON.parse(localStorage.getItem(KEYS.lastRun)); } catch (e) { return null; }
+}
+
+// { key, level, mode, reps, time, pause, from, name }, or { error: 'none' | 'gone' }
+export function getLastRun() {
+    const r = getLastRunRaw();
+    if (!r || typeof r.key !== 'string') return { error: 'none' };
+    const nova = isNovaKey(r.key);
+    const level = nova && [1, 2, 3].includes(r.level) ? r.level : 1;
+    const owner = nova ? null : findUserDrill(r.key);
+    if (!currentDrills[r.key] || !Array.isArray(currentDrills[r.key][level]) || (!nova && !owner)) return { error: 'gone' };
+    const D = DEFAULT_COLLECTION_SETTINGS;
+    const num = (v, min, max, def) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+    return {
+        key: r.key, level, from: r.from || null,
+        mode: r.mode === 'time' ? 'time' : 'reps',
+        reps: num(r.reps, 1, 9999, D.reps), time: num(r.time, 1, 9999, D.time), pause: num(r.pause, 0, 5, D.pause),
+        name: nova ? `${formatNameForKey(r.key)} · Level ${level}` : owner.entry.name
+    };
 }
 
 // An own drill was renamed (its key changes): the entries follow it
 export function renameRecentKey(oldKey, newKey) {
+    const last = getLastRunRaw();
+    if (last && last.key === oldKey) saveLastRun({ ...last, key: newKey });
     const col = recentCol();
     if (!col) return;
     col.drills.forEach(e => { if (e.key === oldKey) e.key = newKey; });
